@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -3 116 100" width="464" height="400" fill="none">
+<!-- Ground shadow -->
+<ellipse cx="62" cy="89.5" rx="28" ry="3.8" fill="#262626" opacity=".13"/>
+
+<!-- Cozy smooth nest back rim & dark interior -->
+<path d="M36 74 Q42 66 54 65 Q62 64.4 70 65 Q82 66 88 74 Q83 81.5 62 81.5 Q41 81.5 36 74 Z" fill="#4E3726" stroke="#262626" stroke-width="2.3" stroke-linejoin="round"/>
+<ellipse cx="62" cy="75" rx="23" ry="6.4" fill="#322217"/>
+
+<!-- Iconic graceful high-arching tail from snake boss.JPG looping out on the right -->
+<path d="M77 73 C80 61 85 53 93 54 C100 55 101 65 104 71 C106 74.5 109.2 75 111.5 73.2 C108.5 79.5 100.8 80 96.8 73.5 C93.8 68.5 93.6 62.5 90.8 62 C87.5 61.4 84.8 67.5 82.8 75.5 Z" fill="#739C48" stroke="#262626" stroke-width="2.3" stroke-linejoin="round"/>
+<ellipse cx="90.5" cy="58" rx="2.4" ry="1.4" transform="rotate(-12 90.5 58)" fill="#4E7231"/>
+<ellipse cx="97.2" cy="63.5" rx="1.5" ry="2.4" transform="rotate(-18 97.2 63.5)" fill="#4E7231"/>
+<circle cx="100.2" cy="71.5" r="1.4" fill="#4E7231"/>
+
+<!-- Back coil inside nest -->
+<path d="M40 73.5 C40 66.5 84 66.5 84 73.5 C84 79 40 79 40 73.5 Z" fill="#5D823A" stroke="#262626" stroke-width="2.2"/>
+
+<!-- ================= SINGLE SNAKE BOSS (EXACT SNAKE-BOSS.JPG STYLE!) ================= -->
+<!-- Graceful S-curve neck rising out of the nest -->
+<path d="M54 75 C48 64 49.5 52 56.5 42 C62.5 33.5 63 25 60 17 L72.5 17 C77.5 28 76.5 39.5 69.5 50 C63.5 59 64 67 67.5 75 Z" fill="#739C48" stroke="#262626" stroke-width="2.3" stroke-linejoin="round"/>
+<!-- Wide pale yellow-green segmented belly curving cleanly down front/left of S-neck -->
+<path d="M54.5 74.5 C48.6 64 50 52.2 56.8 42.4 C62.4 34.2 63.2 26 60.5 18 L66 18 C68.8 26.2 68 34.8 62.4 43.2 C56.2 52.5 55.2 63.8 60.5 74.5 Z" fill="#BBD578"/>
+<path d="M60.5 74.5 C55.2 63.8 56.2 52.5 62.4 43.2 C68 34.8 68.8 26.2 66 18" stroke="#262626" stroke-width="1.6" stroke-linecap="round"/>
+<!-- Crisp horizontal belly stripes -->
+<path d="M62 22.5 Q64.8 23.6 67.2 22.5 M62.4 27.8 Q65.2 29 67.6 27.8 M60.8 33.2 Q63.6 34.4 66.2 33.5 M58 38.8 Q60.8 40 63.5 39.2 M54.6 44.6 Q57.5 45.8 60.2 45.2 M52.2 50.8 Q55 51.8 57.8 51.4 M51.4 57 Q54.2 57.8 56.8 57.5 M52.2 63.4 Q55 64 57.6 63.6 M54 69.4 Q56.8 69.8 59.2 69.4" stroke="#4D6E2E" stroke-width="1.15" stroke-linecap="round"/>
+<!-- Classic olive-green oval spots along back of neck -->
+<ellipse cx="70.8" cy="24.2" rx="1.8" ry="2.8" transform="rotate(-12 70.8 24.2)" fill="#4E7231"/>
+<ellipse cx="71.2" cy="33.2" rx="1.9" ry="3" transform="rotate(8 71.2 33.2)" fill="#4E7231"/>
+<ellipse cx="67.5" cy="42.8" rx="1.9" ry="2.9" transform="rotate(24 67.5 42.8)" fill="#4E7231"/>
+<ellipse cx="62.8" cy="52.5" rx="1.8" ry="2.8" transform="rotate(14 62.8 52.5)" fill="#4E7231"/>
+<ellipse cx="62" cy="62.8" rx="1.8" ry="2.8" transform="rotate(-8 62 62.8)" fill="#4E7231"/>
+<ellipse cx="64" cy="71.2" rx="1.7" ry="2.4" transform="rotate(-14 64 71.2)" fill="#4E7231"/>
+
+<!-- Classic snake-boss.JPG head (facing LEFT) -->
+<!-- Red forked tongue curving down-left -->
+<path d="M49 17.8 Q43 19.2 39.4 24.8 L41.8 25.2 L37.2 28.4 L37.6 24.5 L35.4 25.8 Q39.2 18.8 47.4 16.2 Z" fill="#D94B3D" stroke="#262626" stroke-width="1.4" stroke-linejoin="round"/>
+<!-- Head silhouette with twin eye-domes & smooth rounded snout -->
+<path d="M54.4 5.6 C56.2 1.4 62 1.2 64.2 4.8 C66.8 2 72.8 2.6 74.4 7 C76.4 12.2 74.6 18.4 69.4 20.8 C64 23.4 56 22 50.2 19.6 C45.6 17.6 43.4 14 45.6 10.8 C47.6 8 52 8 54.4 5.6 Z" fill="#739C48" stroke="#262626" stroke-width="2.3" stroke-linejoin="round"/>
+<!-- Cheek spot & 2 tiny nostrils on snout tip -->
+<ellipse cx="69.8" cy="14" rx="1.8" ry="2.5" transform="rotate(14 69.8 14)" fill="#4E7231"/>
+<circle cx="50.2" cy="12.4" r=".9" fill="#262626"/>
+<circle cx="47.6" cy="13" r=".9" fill="#262626"/>
+<!-- Classic curved mouth line -->
+<path d="M46.6 16.8 C51.8 19.2 59 18.6 64.2 16.2" stroke="#262626" stroke-width="2" stroke-linecap="round"/>
+<!-- Big oval YELLOW eyes + angry furrowed eyebrows -->
+<ellipse cx="58.4" cy="7.6" rx="3.5" ry="4.2" transform="rotate(-8 58.4 7.6)" fill="#FFD94A" stroke="#262626" stroke-width="2"/>
+<ellipse cx="57.5" cy="8" rx="1.25" ry="1.8" fill="#262626"/>
+<circle cx="58.3" cy="6.8" r=".6" fill="#fff"/>
+<ellipse cx="65.6" cy="8.2" rx="3.8" ry="4.5" transform="rotate(-5 65.6 8.2)" fill="#FFD94A" stroke="#262626" stroke-width="2"/>
+<ellipse cx="64.7" cy="8.6" rx="1.35" ry="1.9" fill="#262626"/>
+<circle cx="65.5" cy="7.3" r=".65" fill="#fff"/>
+<path d="M54.6 3.8 L61.2 7 M69.8 3.8 L62.2 7" stroke="#262626" stroke-width="2.5" stroke-linecap="round"/>
+
+<!-- ================= COILS & COZY NEST FRONT ================= -->
+<!-- Front coiled olive-green loops resting inside the nest -->
+<path d="M38 75.5 C37.5 69.5 49 67.5 61 69.5 C67 70.5 69 73.5 67 77.5 C64.5 81.2 38.5 81.2 38 75.5 Z" fill="#739C48" stroke="#262626" stroke-width="2.2"/>
+<ellipse cx="46.5" cy="74.6" rx="2.6" ry="1.6" transform="rotate(-10 46.5 74.6)" fill="#4E7231"/>
+<ellipse cx="56.5" cy="75" rx="2.7" ry="1.6" fill="#4E7231"/>
+<path d="M56 76 C57 70 71 68 83 70.5 C88 71.5 88.5 76.2 84.5 79.2 C78 82.8 55 81.8 56 76 Z" fill="#6A9142" stroke="#262626" stroke-width="2.2"/>
+<ellipse cx="66" cy="75.8" rx="2.7" ry="1.6" transform="rotate(-6 66 75.8)" fill="#4E7231"/>
+<ellipse cx="76.5" cy="75.5" rx="2.7" ry="1.6" transform="rotate(6 76.5 75.5)" fill="#4E7231"/>
+
+<!-- Smooth cozy front bowl of the nest -->
+<path d="M35.5 75 Q49 80.5 62 80.5 Q75 80.5 88.5 75 Q88.5 85.8 80 89 Q71 92 62 92 Q53 92 44 89 Q35.5 85.8 35.5 75 Z" fill="#7D5C42" stroke="#262626" stroke-width="2.3" stroke-linejoin="round"/>
+<path d="M37.2 78.2 Q50 83.2 63 82.4 Q75 81.6 86.8 78" stroke="#5A3F2C" stroke-width="2.1" stroke-linecap="round"/>
+<path d="M39.5 82 Q51.5 87 63.5 86 Q75 85 84.5 81.8" stroke="#967154" stroke-width="1.7" stroke-linecap="round"/>
+<path d="M41.5 80 Q46.5 85.2 52.5 87.8 M54 82 Q59 87 63.5 89 M72.5 81.8 Q67.5 86.8 62.5 89 M83 79.8 Q78 85 72.5 87.6" stroke="#262626" stroke-width="1.35" stroke-linecap="round" opacity=".6"/>
+<path d="M43 83 Q45.5 80.5 49.5 81.6 Q50.8 84 48.5 86 Q44.5 86.2 43 83 Z" fill="#7F7A75" stroke="#262626" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M74.5 82.8 Q77 80.5 80.8 81.8 Q82 84.1 79.6 86 Q75.8 86.2 74.5 82.8 Z" fill="#7F7A75" stroke="#262626" stroke-width="1.6" stroke-linejoin="round"/>
+<ellipse cx="62" cy="87.2" rx="3.6" ry="2" fill="#908B85" stroke="#262626" stroke-width="1.5"/>
+
+</svg>

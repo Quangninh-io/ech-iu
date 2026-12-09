@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 112" width="624" height="448" fill="none">
+<!-- Ground shadow -->
+<ellipse cx="78" cy="105.5" rx="31" ry="4" fill="#262626" opacity=".13"/>
+
+<!-- Cozy compact shared nest back rim & dark interior -->
+<path d="M48 86.5 Q55 78 68 77 Q78 76.2 88 77 Q101 78 108 86.5 Q103 94.5 78 94.5 Q53 94.5 48 86.5 Z" fill="#4E3726" stroke="#262626" stroke-width="2.3" stroke-linejoin="round"/>
+<ellipse cx="78" cy="87.5" rx="25.5" ry="6.8" fill="#322217"/>
+
+<!-- Iconic graceful high-arching tail looping out on the right -->
+<path d="M97 86 C100 76 105 70 112 71 C118.5 72 119.5 80 122.5 85.2 C124.2 88.2 127.2 88.6 129.8 87 C127 92.6 119.8 93 116.2 87.2 C113.5 83 113.2 78.2 110.5 77.8 C107.4 77.4 104.8 82 103 88.5 Z" fill="#739C48" stroke="#262626" stroke-width="2.2" stroke-linejoin="round"/>
+<ellipse cx="109.5" cy="74.4" rx="2.2" ry="1.3" transform="rotate(-12 109.5 74.4)" fill="#4E7231"/>
+<ellipse cx="116" cy="79.5" rx="1.4" ry="2.2" transform="rotate(-18 116 79.5)" fill="#4E7231"/>
+<circle cx="119" cy="86" r="1.3" fill="#4E7231"/>
+
+<!-- Back coil inside nest -->
+<path d="M52 86 C52 79 104 79 104 86 C104 91.5 52 91.5 52 86 Z" fill="#5D823A" stroke="#262626" stroke-width="2.2"/>
+
+<!-- ================= LEFT LOWER SNAKE (FANNING WIDE LEFT FROM CENTRAL BUNDLE) ================= -->
+<!-- Tight neck starting at center (x=66..75) flaring smoothly out to the LEFT -->
+<path d="M74 87 C72 75 66 64 56 58 C50 54.5 44 53.5 39 54.5 L37.5 62 C43 62 48 63.5 52.5 67.5 C58.5 73 61.5 80 63.5 87.5 Z" fill="#78A24D" stroke="#262626" stroke-width="2.2" stroke-linejoin="round"/>
+<!-- Pale yellow-green segmented belly along lower/front edge -->
+<path d="M63.5 87 C61.5 80 58.5 73 52.5 67.5 C48 63.5 43.2 62.2 38.2 62 L40.5 58.6 C46.2 59 52 61.2 56.8 65.5 C62.8 71 65.8 78.5 68 87 Z" fill="#BBD578"/>
+<path d="M68 87 C65.8 78.5 62.8 71 56.8 65.5 C52 61.2 46.2 59 40.5 58.6" stroke="#262626" stroke-width="1.45" stroke-linecap="round"/>
+<path d="M66.8 82.4 Q64.5 82.2 62.5 83.2 M65 77.6 Q62.8 77.6 61 78.8 M62.4 72.8 Q60.4 73.2 58.8 74.4 M58.8 68.4 Q56.8 69 55.4 70.4 M54 64.5 Q52.2 65.4 51 67 M48.2 61.6 Q46.8 62.8 46 64.2" stroke="#4D6E2E" stroke-width="1.05" stroke-linecap="round"/>
+<!-- Olive oval spots along upper back -->
+<ellipse cx="66.2" cy="70.5" rx="1.5" ry="2.4" transform="rotate(-24 66.2 70.5)" fill="#4E7231"/>
+<ellipse cx="59.4" cy="62.2" rx="2.2" ry="1.4" transform="rotate(28 59.4 62.2)" fill="#4E7231"/>
+<ellipse cx="50.4" cy="56.8" rx="2.1" ry="1.3" transform="rotate(12 50.4 56.8)" fill="#4E7231"/>
+
+<!-- Left Snake classic snake-boss head (facing LEFT) -->
+<path d="M27.8 61.4 Q22.8 62.6 19.6 67 L21.8 67.2 L17.8 70 L18.2 66.8 L16.2 67.8 Q19.6 62 26.2 60 Z" fill="#D94B3D" stroke="#262626" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M32.4 51.2 C34 47.4 39 47.2 41 50.4 C43.2 48 48.2 48.6 49.8 52.4 C51.4 56.8 49.8 62.2 45.4 64.2 C40.8 66.4 33.8 65.2 28.8 63.2 C24.8 61.4 23 58.4 25 55.6 C26.6 53.4 30.4 53.4 32.4 51.2 Z" fill="#78A24D" stroke="#262626" stroke-width="2.2" stroke-linejoin="round"/>
+<ellipse cx="45.6" cy="58.4" rx="1.5" ry="2.2" transform="rotate(14 45.6 58.4)" fill="#4E7231"/>
+<circle cx="28.8" cy="56.8" r=".85" fill="#262626"/>
+<circle cx="26.6" cy="57.3" r=".85" fill="#262626"/>
+<path d="M25.8 60.8 C30.2 62.8 36.4 62.2 40.8 60.2" stroke="#262626" stroke-width="1.85" stroke-linecap="round"/>
+<ellipse cx="35.8" cy="52.8" rx="3" ry="3.6" transform="rotate(-8 35.8 52.8)" fill="#FFD94A" stroke="#262626" stroke-width="1.9"/>
+<ellipse cx="35" cy="53.2" rx="1.1" ry="1.55" fill="#262626"/>
+<circle cx="35.7" cy="52.1" r=".55" fill="#fff"/>
+<ellipse cx="42" cy="53.4" rx="3.2" ry="3.8" transform="rotate(-5 42 53.4)" fill="#FFD94A" stroke="#262626" stroke-width="1.9"/>
+<ellipse cx="41.2" cy="53.8" rx="1.15" ry="1.65" fill="#262626"/>
+<circle cx="41.9" cy="52.7" r=".6" fill="#fff"/>
+<path d="M32.6 49.6 L38.4 52.2 M45.4 49.6 L39.2 52.2" stroke="#262626" stroke-width="2.2" stroke-linecap="round"/>
+
+<!-- ================= RIGHT LOWER SNAKE (FANNING WIDE RIGHT FROM CENTRAL BUNDLE) ================= -->
+<!-- Tight neck starting at center (x=81..90) flaring smoothly out to the RIGHT -->
+<path d="M82 87 C84 74.5 90 63 100 56.5 C106 52.8 112 51.8 117 52.8 L118.5 60.2 C113 60.2 108 61.8 103.5 66 C97.5 71.8 94.5 79.5 92.5 87.5 Z" fill="#78A24D" stroke="#262626" stroke-width="2.2" stroke-linejoin="round"/>
+<!-- Pale yellow-green segmented belly along lower/front edge -->
+<path d="M92.5 87 C94.5 79.5 97.5 71.8 103.5 66 C108 61.8 112.8 60.4 117.8 60.2 L115.5 56.8 C109.8 57.2 104 59.5 99.2 64 C93.2 69.8 90.2 78 88 87 Z" fill="#BBD578"/>
+<path d="M88 87 C90.2 78 93.2 69.8 99.2 64 C104 59.5 109.8 57.2 115.5 56.8" stroke="#262626" stroke-width="1.45" stroke-linecap="round"/>
+<path d="M89.2 82.2 Q91.5 82 93.5 83 M91 77.2 Q93.2 77.2 95 78.4 M93.6 72.2 Q95.6 72.6 97.2 73.8 M97.2 67.5 Q99.2 68.2 100.6 69.6 M102 63.4 Q103.8 64.4 105 66 M107.8 60.2 Q109.2 61.4 110 62.8" stroke="#4D6E2E" stroke-width="1.05" stroke-linecap="round"/>
+<!-- Olive oval spots along upper back -->
+<ellipse cx="89.8" cy="69.5" rx="1.5" ry="2.4" transform="rotate(24 89.8 69.5)" fill="#4E7231"/>
+<ellipse cx="96.6" cy="60.8" rx="2.2" ry="1.4" transform="rotate(-28 96.6 60.8)" fill="#4E7231"/>
+<ellipse cx="105.6" cy="55.2" rx="2.1" ry="1.3" transform="rotate(-12 105.6 55.2)" fill="#4E7231"/>
+
+<!-- Right Snake classic snake-boss head (mirrored facing RIGHT) -->
+<path d="M128.2 59.6 Q133.2 60.8 136.4 65.2 L134.2 65.4 L138.2 68.2 L137.8 65 L139.8 66 Q136.4 60.2 129.8 58.2 Z" fill="#D94B3D" stroke="#262626" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M123.6 49.4 C122 45.6 117 45.4 115 48.6 C112.8 46.2 107.8 46.8 106.2 50.6 C104.6 55 106.2 60.4 110.6 62.4 C115.2 64.6 122.2 63.4 127.2 61.4 C131.2 59.6 133 56.6 131 53.8 C129.4 51.6 125.6 51.6 123.6 49.4 Z" fill="#78A24D" stroke="#262626" stroke-width="2.2" stroke-linejoin="round"/>
+<ellipse cx="110.4" cy="56.6" rx="1.5" ry="2.2" transform="rotate(-14 110.4 56.6)" fill="#4E7231"/>
+<circle cx="127.2" cy="55" r=".85" fill="#262626"/>
+<circle cx="129.4" cy="55.5" r=".85" fill="#262626"/>
+<path d="M130.2 59 C125.8 61 119.6 60.4 115.2 58.4" stroke="#262626" stroke-width="1.85" stroke-linecap="round"/>
+<ellipse cx="120.2" cy="51" rx="3" ry="3.6" transform="rotate(8 120.2 51)" fill="#FFD94A" stroke="#262626" stroke-width="1.9"/>
+<ellipse cx="121" cy="51.4" rx="1.1" ry="1.55" fill="#262626"/>
+<circle cx="120.3" cy="50.3" r=".55" fill="#fff"/>
+<ellipse cx="114" cy="51.6" rx="3.2" ry="3.8" transform="rotate(5 114 51.6)" fill="#FFD94A" stroke="#262626" stroke-width="1.9"/>
+<ellipse cx="114.8" cy="52" rx="1.15" ry="1.65" fill="#262626"/>
+<circle cx="114.1" cy="50.9" r=".6" fill="#fff"/>
+<path d="M123.4 47.8 L117.6 50.4 M110.6 47.8 L116.8 50.4" stroke="#262626" stroke-width="2.2" stroke-linecap="round"/>
+
+<!-- ================= CENTER TALL SNAKE BOSS (TOWERING STRAIGHT UP & FACING FRONT!) ================= -->
+<!-- Long graceful neck rising straight out of the tight central bundle (x=71..85) -->
+<path d="M71.5 87.5 C69.5 74 70.2 59 71.5 46 C72.2 39 72 34 71.5 31 L84.5 31 C84 34 83.8 39 84.5 46 C85.8 59 86.5 74 84.5 87.5 Z" fill="#739C48" stroke="#262626" stroke-width="2.3" stroke-linejoin="round"/>
+<!-- Centered pale yellow-green segmented belly running down front of the tall neck -->
+<path d="M74.4 87 C73.2 74 73.6 59 74.6 46 C75 40 75 35 74.8 32 L81.2 32 C81 35 81 40 81.4 46 C82.4 59 82.8 74 81.6 87 Z" fill="#BBD578"/>
+<path d="M74.4 87 C73.2 74 73.6 59 74.6 46 C75 40 75 35 74.8 32 M81.6 87 C82.8 74 82.4 59 81.4 46 C81 40 81 35 81.2 32" stroke="#262626" stroke-width="1.45" stroke-linecap="round"/>
+<path d="M75 38 Q78 39.2 81 38 M74.8 43.8 Q78 45 81.2 43.8 M74.4 49.8 Q78 51 81.6 49.8 M74 56 Q78 57.2 82 56 M73.8 62.2 Q78 63.4 82.2 62.2 M73.6 68.4 Q78 69.6 82.4 68.4 M73.8 74.6 Q78 75.8 82.2 74.6 M74.2 80.8 Q78 82 81.8 80.8" stroke="#4D6E2E" stroke-width="1.1" stroke-linecap="round"/>
+<!-- Subtle dark olive side-flank spots on left & right edges of tall neck -->
+<ellipse cx="71.6" cy="52" rx="1.2" ry="2.4" fill="#4E7231"/>
+<ellipse cx="84.4" cy="52" rx="1.2" ry="2.4" fill="#4E7231"/>
+<ellipse cx="71.4" cy="66" rx="1.2" ry="2.5" fill="#4E7231"/>
+<ellipse cx="84.6" cy="66" rx="1.2" ry="2.5" fill="#4E7231"/>
+
+<!-- Center Tall Boss Head (FRONT-FACING exact snake-boss.JPG style: twin eye-domes, round snout, angry brows, yellow eyes!) -->
+<!-- Head silhouette -->
+<path d="M65.8 20.6 C66.2 14.4 73.2 13 78 16.2 C82.8 13 89.8 14.4 90.2 20.6 C92.4 23.6 92.6 29 88.2 32.4 C84.5 35.2 71.5 35.2 67.8 32.4 C63.4 29 63.6 23.6 65.8 20.6 Z" fill="#739C48" stroke="#262626" stroke-width="2.3" stroke-linejoin="round"/>
+<!-- Side cheek spots -->
+<ellipse cx="67.8" cy="27.2" rx="1.5" ry="2.1" transform="rotate(-14 67.8 27.2)" fill="#4E7231"/>
+<ellipse cx="88.2" cy="27.2" rx="1.5" ry="2.1" transform="rotate(14 88.2 27.2)" fill="#4E7231"/>
+<!-- Two cute dark nostrils centered on front snout -->
+<circle cx="75.4" cy="25.6" r=".95" fill="#262626"/>
+<circle cx="80.6" cy="25.6" r=".95" fill="#262626"/>
+<!-- Classic curved mouth line -->
+<path d="M70 29.5 Q78 32.2 86 29.5" stroke="#262626" stroke-width="2" stroke-linecap="round"/>
+<!-- Clean crisp red forked tongue flicking straight down from mouth -->
+<path d="M76.5 30.8 L76.6 35.8 L74.8 39.2 L78 37.4 L81.2 39.2 L79.4 35.8 L79.5 30.8 Z" fill="#D94B3D" stroke="#262626" stroke-width="1.3" stroke-linejoin="round"/>
+<!-- Big oval YELLOW eyes + fierce angry furrowed V-eyebrows -->
+<ellipse cx="72.6" cy="20.4" rx="3.7" ry="4.4" transform="rotate(-6 72.6 20.4)" fill="#FFD94A" stroke="#262626" stroke-width="2"/>
+<ellipse cx="73.2" cy="20.9" rx="1.35" ry="1.9" fill="#262626"/>
+<circle cx="72.4" cy="19.6" r=".65" fill="#fff"/>
+<ellipse cx="83.4" cy="20.4" rx="3.7" ry="4.4" transform="rotate(6 83.4 20.4)" fill="#FFD94A" stroke="#262626" stroke-width="2"/>
+<ellipse cx="82.8" cy="20.9" rx="1.35" ry="1.9" fill="#262626"/>
+<circle cx="83.6" cy="19.6" r=".65" fill="#fff"/>
+<!-- Furrowed angry eyebrows -->
+<path d="M68.2 16.4 L77 19.6 M87.8 16.4 L79 19.6" stroke="#262626" stroke-width="2.5" stroke-linecap="round"/>
+
+<!-- ================= COMPACT GATHERED COILS & COZY NEST FRONT ================= -->
+<path d="M50 88 C49.5 82 61.5 80 75 82 C81.5 83 84 86.2 81.8 90.2 C79.2 94 50.5 94 50 88 Z" fill="#739C48" stroke="#262626" stroke-width="2.2"/>
+<ellipse cx="59.5" cy="87" rx="2.7" ry="1.6" transform="rotate(-10 59.5 87)" fill="#4E7231"/>
+<ellipse cx="70.5" cy="87.4" rx="2.8" ry="1.6" fill="#4E7231"/>
+<path d="M70.5 88.5 C71.5 82.5 86.5 80.5 99.5 83 C105 84.2 105.5 89 101 92 C94 95.8 69.5 94.8 70.5 88.5 Z" fill="#6A9142" stroke="#262626" stroke-width="2.2"/>
+<ellipse cx="81" cy="88.2" rx="2.8" ry="1.6" transform="rotate(-6 81 88.2)" fill="#4E7231"/>
+<ellipse cx="92.5" cy="88" rx="2.8" ry="1.6" transform="rotate(6 92.5 88)" fill="#4E7231"/>
+
+<!-- Smooth cozy compact front bowl of the nest -->
+<path d="M47.5 87.5 Q63 93.2 78 93.2 Q93 93.2 108.5 87.5 Q108.5 99 99 102.6 Q88.5 106 78 106 Q67.5 106 57 102.6 Q47.5 99 47.5 87.5 Z" fill="#7D5C42" stroke="#262626" stroke-width="2.3" stroke-linejoin="round"/>
+<path d="M49.5 90.8 Q64 96.2 79 95.4 Q93 94.6 106.5 90.6" stroke="#5A3F2C" stroke-width="2.1" stroke-linecap="round"/>
+<path d="M52 94.8 Q65.5 100.2 79.5 99.2 Q93 98.2 104 94.6" stroke="#967154" stroke-width="1.7" stroke-linecap="round"/>
+<path d="M54 92.8 Q59.5 98.4 66 101.2 M68 95 Q73.5 100.4 79 102.6 M89 94.8 Q83.5 100.2 78 102.6 M102 92.6 Q96.5 98 90 101" stroke="#262626" stroke-width="1.35" stroke-linecap="round" opacity=".6"/>
+<path d="M56 96 Q58.5 93.4 62.8 94.5 Q64.2 97 61.8 99 Q57.6 99.4 56 96 Z" fill="#7F7A75" stroke="#262626" stroke-width="1.65" stroke-linejoin="round"/>
+<path d="M92.5 95.8 Q95 93.4 99 94.6 Q100.4 97.1 97.8 99 Q93.8 99.2 92.5 95.8 Z" fill="#7F7A75" stroke="#262626" stroke-width="1.65" stroke-linejoin="round"/>
+<ellipse cx="77.8" cy="100.8" rx="3.9" ry="2.1" fill="#908B85" stroke="#262626" stroke-width="1.55"/>
+
+</svg>

@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && $code.length <= 6",
+        "players": {
+          "$slot": {
+            ".validate": "$slot === '0' || $slot === '1'"
+          }
+        }
+      }
+    }
+  }
+}

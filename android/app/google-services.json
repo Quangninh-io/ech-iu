@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "152144405378",
+    "firebase_url": "https://echgame-2e791-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "echgame-2e791",
+    "storage_bucket": "echgame-2e791.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:152144405378:android:d48142e099b68388a0a59b",
+        "android_client_info": {
+          "package_name": "com.mkeyio.echiu"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB3u3aRGhl3NgU6gFquYVXCQnSJa437iDU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

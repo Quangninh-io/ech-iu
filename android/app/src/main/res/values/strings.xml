@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Magic Tongue</string>
+    <string name="title_activity_main">Magic Tongue</string>
+    <string name="package_name">com.mkeyio.echiu</string>
+    <string name="custom_url_scheme">com.mkeyio.echiu</string>
+</resources>
