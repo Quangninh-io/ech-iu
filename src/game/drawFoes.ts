@@ -1,9 +1,9 @@
 /** Vẽ kẻ phá đám, đạn, vật phẩm và các hiệu ứng kỹ năng (toạ độ thế giới). */
 import { TILE } from './constants';
 import { IT } from './level';
-import { SNAKE, SNAKE3 } from './sprites';
+import { BEE, BFLY, SNAKE, SNAKE3, type LayerSprite } from './sprites';
 import { PAL } from './tiles';
-import { heartPath } from './draw';
+import { heartPath, drawFly } from './draw';
 import { BS, KS, SH, COL_WARN, columnLive, isBig, type Flyer, type Shot, type Snake } from './foes';
 
 type C = CanvasRenderingContext2D;
@@ -11,149 +11,87 @@ const TAU = Math.PI * 2;
 const OUT = PAL.outline;
 
 // ---------------- Tiểu Tam Ong ----------------
+/** vẽ một lớp ảnh, gốc toạ độ = tâm con vật */
+function layer(g: C, S: LayerSprite, name: string) {
+  const L = S.layers[name];
+  g.drawImage(L.img, -S.ax * S.k, -S.ay * S.k, L.w, L.h);
+}
+
+/** vỗ cánh: co giãn lớp `name` quanh trục (px, py) */
+function wingLayer(g: C, S: LayerSprite, name: string, sx: number, sy: number) {
+  const px = (S.px - S.ax) * S.k,
+    py = (S.py - S.ay) * S.k;
+  g.save();
+  g.translate(px, py);
+  g.scale(sx, sy);
+  g.translate(-px, -py);
+  layer(g, S, name);
+  g.restore();
+}
+
 export function drawBee(g: C, b: Flyer, time: number) {
+  const S = BEE;
+  if (!S || b.st === BS.Dead) return;
   const aim = b.st === BS.Aim;
   const stun = b.st === BS.Stun;
   const bob = stun ? 0 : Math.sin(time * 6 + b.ph) * 1.5;
   g.save();
-  g.translate(b.x, b.y + bob);
+  g.translate(b.x + (aim ? Math.sin(time * 70) * 0.7 : 0), b.y + bob);
   if (stun) g.rotate(Math.sin(time * 5) * 0.35);
-  g.scale(b.face, 1);
-  g.lineJoin = 'round';
-  g.lineWidth = 1.6;
-  g.strokeStyle = OUT;
-  // cánh
-  const flap = stun ? 0.4 : Math.abs(Math.sin(time * 38));
-  g.fillStyle = 'rgba(255,255,255,0.9)';
-  g.beginPath();
-  g.ellipse(-3, -9, 5, 3 + flap * 4, -0.5, 0, TAU);
-  g.fill();
-  g.stroke();
-  g.beginPath();
-  g.ellipse(3, -10, 4.5, 2.5 + flap * 3.5, 0.4, 0, TAU);
-  g.fill();
-  g.stroke();
-  // ngòi đuôi
-  g.fillStyle = '#3A2618';
-  g.beginPath();
-  g.moveTo(-10, 1);
-  g.lineTo(-15, 2.5);
-  g.lineTo(-10, 4);
-  g.fill();
-  // thân
-  g.fillStyle = aim && Math.floor(time * 12) % 2 ? '#FF8A7A' : '#FFD45C';
-  g.beginPath();
-  g.ellipse(0, 2, 11, 8, 0, 0, TAU);
-  g.fill();
-  g.save();
-  g.clip();
-  g.fillStyle = '#5A3A22';
-  g.fillRect(-6, -8, 3.4, 20);
-  g.fillRect(-0.5, -8, 3.4, 20);
-  g.restore();
-  g.beginPath();
-  g.ellipse(0, 2, 11, 8, 0, 0, TAU);
-  g.stroke();
-  // mặt
-  g.fillStyle = '#3A2618';
-  if (stun) {
-    g.lineWidth = 1.1;
-    g.beginPath();
-    g.moveTo(5, -1);
-    g.lineTo(8, 2);
-    g.moveTo(8, -1);
-    g.lineTo(5, 2);
-    g.stroke();
-  } else {
-    g.beginPath();
-    g.ellipse(6.5, 0, 1.4, 1.8, 0, 0, TAU);
-    g.fill();
-    // lông mày chanh chua
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(4.5, -3.2);
-    g.lineTo(8.5, -2.2);
-    g.stroke();
-  }
-  // má phồng (sắp phi kim)
-  g.fillStyle = '#FF9FB2';
-  g.beginPath();
-  g.arc(8, 4.5, aim ? 3.6 : 2, 0, TAU);
-  g.fill();
+  g.scale(b.face, 1); // ảnh gốc nhìn sang phải
   if (aim) {
-    g.lineWidth = 1.2;
-    g.stroke();
+    // ngậm kim chuẩn bị phi: rung + loé đỏ
+    const rg = g.createRadialGradient(10, 2, 1, 10, 2, 20);
+    rg.addColorStop(0, `rgba(255,90,70,${0.35 + 0.25 * Math.abs(Math.sin(time * 14))})`);
+    rg.addColorStop(1, 'rgba(255,90,70,0)');
+    g.fillStyle = rg;
+    g.beginPath();
+    g.arc(10, 2, 20, 0, TAU);
+    g.fill();
   }
-  // râu
-  g.lineWidth = 1.1;
-  g.beginPath();
-  g.moveTo(6, -5);
-  g.quadraticCurveTo(8, -11, 11, -11);
-  g.stroke();
+  layer(g, S, 'back');
+  const flap = stun ? 0.8 : 0.3 + 0.7 * Math.abs(Math.sin(time * 38 + b.ph));
+  wingLayer(g, S, 'wing', 1, flap);
+  layer(g, S, 'front');
+  if (aim) layer(g, S, 'needle');
   g.restore();
-  if (stun) stars(g, b.x, b.y - 14, time, 7);
+  if (stun) stars(g, b.x, b.y - 18, time, 8);
 }
 
 // ---------------- Tiểu Tam Bướm ----------------
 export function drawBfly(g: C, m: Flyer, time: number) {
+  const S = BFLY;
+  if (!S || m.st === BS.Dead) return;
   const glow = m.st === BS.Aim;
   const stun = m.st === BS.Stun;
-  const flap = stun ? 0.3 : 0.35 + Math.abs(Math.sin(time * (glow ? 22 : 9) + m.ph)) * 0.65;
+  // hướng bay suy ra từ chuyển động (bướm không gửi hướng qua mạng)
+  const last = lastX.get(m);
+  if (last !== undefined && Math.abs(m.x - last) > 0.05) m.face = m.x > last ? 1 : -1;
+  lastX.set(m, m.x);
+  const flap = stun ? 0.55 : 0.3 + Math.abs(Math.sin(time * (glow ? 22 : 9) + m.ph)) * 0.7;
   g.save();
   g.translate(m.x, m.y + (stun ? 0 : Math.sin(time * 3 + m.ph) * 2));
   if (stun) g.rotate(Math.sin(time * 4) * 0.3);
   if (glow) {
-    const rg = g.createRadialGradient(0, 0, 2, 0, 0, 26);
+    const rg = g.createRadialGradient(0, 0, 2, 0, 0, 28);
     rg.addColorStop(0, 'rgba(255,140,200,0.65)');
     rg.addColorStop(1, 'rgba(255,140,200,0)');
     g.fillStyle = rg;
     g.beginPath();
-    g.arc(0, 0, 26, 0, TAU);
+    g.arc(0, 0, 28, 0, TAU);
     g.fill();
   }
-  g.lineJoin = 'round';
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.5;
-  for (const s of [-1, 1]) {
-    g.save();
-    g.scale(s * flap, 1);
-    g.fillStyle = glow ? '#FF8FC8' : '#F6A6D2';
-    g.beginPath();
-    g.ellipse(8, -6, 9, 8, -0.4, 0, TAU);
-    g.fill();
-    g.stroke();
-    g.fillStyle = '#C89BEA';
-    g.beginPath();
-    g.ellipse(6, 6, 6, 5, 0.5, 0, TAU);
-    g.fill();
-    g.stroke();
-    g.fillStyle = '#FFF2FA';
-    g.beginPath();
-    g.arc(9, -7, 2.4, 0, TAU);
-    g.fill();
-    g.restore();
+  g.scale(-(m.face || 1), 1); // ảnh gốc nhìn sang trái
+  wingLayer(g, S, 'wings', flap, 1);
+  layer(g, S, 'body');
+  if (glow) {
+    g.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(time * 16));
+    layer(g, S, 'pollen');
   }
-  g.fillStyle = '#4A3550';
-  g.beginPath();
-  g.ellipse(0, 0, 2.6, 9, 0, 0, TAU);
-  g.fill();
-  g.stroke();
-  g.lineWidth = 1;
-  g.beginPath();
-  g.moveTo(-1, -8);
-  g.quadraticCurveTo(-4, -14, -6, -14);
-  g.moveTo(1, -8);
-  g.quadraticCurveTo(4, -14, 6, -14);
-  g.stroke();
-  // mắt lườm
-  g.fillStyle = '#fff';
-  g.beginPath();
-  g.arc(-1, -6, 1, 0, TAU);
-  g.arc(1.5, -6, 1, 0, TAU);
-  g.fill();
   g.restore();
-  if (stun) stars(g, m.x, m.y - 16, time, 7);
+  if (stun) stars(g, m.x, m.y - 20, time, 8);
 }
+const lastX = new WeakMap<Flyer, number>();
 
 function stars(g: C, x: number, y: number, time: number, r: number) {
   g.fillStyle = '#FFE27A';
@@ -196,48 +134,59 @@ export function drawSnake(g: C, k: Snake, time: number, theme: number) {
   }
   const w = img.w,
     h = img.h;
+  // vươn dài / thu ngắn: phần tổ dưới đáy giữ nguyên, phần thân trên co giãn
+  const f = k.lenV;
+  const top = 1 - SNAKE_BASE;
+  const hh = h * (SNAKE_BASE + top * f);
   const shake = charging ? Math.sin(time * 60) * 0.8 : k.st === KS.Dying ? Math.sin(time * 40) * 2 : 0;
   g.save();
   // cắt phần chìm dưới đất
   g.beginPath();
-  g.rect(k.x - w, k.y - h - 40, w * 2, h + 40 + 3);
+  g.rect(k.x - w, k.y - hh - 60, w * 2, hh + 60 + 3);
   g.clip();
-  g.translate(k.x + shake, k.y + sink * h * 0.95);
+  g.translate(k.x + shake, k.y + sink * hh * 0.95);
   if (k.hurtT > 0 && Math.floor(time * 30) % 2) alpha *= 0.45;
   g.globalAlpha = alpha;
   // giáp điện
   if (k.armor) {
     const pulse = 0.55 + Math.sin(time * 8) * 0.2;
-    const rg = g.createRadialGradient(0, -h * 0.45, 8, 0, -h * 0.45, h * 0.75);
+    const rg = g.createRadialGradient(0, -hh * 0.45, 8, 0, -hh * 0.45, hh * 0.75);
     rg.addColorStop(0, 'rgba(140,220,255,0)');
     rg.addColorStop(0.7, `rgba(140,220,255,${0.25 * pulse})`);
     rg.addColorStop(1, `rgba(120,200,255,${0.6 * pulse})`);
     g.fillStyle = rg;
     g.beginPath();
-    g.ellipse(0, -h * 0.45, w * 0.48, h * 0.62, 0, 0, TAU);
+    g.ellipse(0, -hh * 0.45, w * 0.48, hh * 0.62, 0, 0, TAU);
     g.fill();
   }
   const flip = k.face !== img.natural && !isBig(k);
   g.save();
   g.scale(flip ? -1 : 1, 1);
-  g.drawImage(img.img, -spr.ax * w, -spr.ay * h, w, h);
+  if (Math.abs(f - 1) < 0.01) g.drawImage(img.img, -spr.ax * w, -spr.ay * h, w, h);
+  else {
+    const iw = img.img.width,
+      ih = img.img.height;
+    const y0 = -spr.ay * h + top * h; // chỗ nối thân trên với tổ
+    g.drawImage(img.img, 0, 0, iw, top * ih + 1, -spr.ax * w, y0 - top * h * f, w, top * h * f + 0.5);
+    g.drawImage(img.img, 0, top * ih, iw, SNAKE_BASE * ih, -spr.ax * w, y0, w, SNAKE_BASE * h);
+  }
   g.restore();
-  if (theme === 1) stringLights(g, k, w, h, time, flip);
+  if (theme === 1) stringLights(g, k, w, hh, time, flip);
   if (k.armor) {
     g.strokeStyle = `rgba(170,235,255,${0.7 + Math.sin(time * 20) * 0.3})`;
     g.lineWidth = 2;
     g.beginPath();
-    g.ellipse(0, -h * 0.45, w * 0.48, h * 0.62, 0, 0, TAU);
+    g.ellipse(0, -hh * 0.45, w * 0.48, hh * 0.62, 0, 0, TAU);
     g.stroke();
     for (let i = 0; i < 3; i++) {
       const a = time * 2.5 + (i / 3) * TAU;
-      zig(g, Math.cos(a) * w * 0.44, -h * 0.45 + Math.sin(a) * h * 0.56, Math.cos(a) * w * 0.52, -h * 0.45 + Math.sin(a) * h * 0.66, 3, time * 30 + i, '#BFF0FF', 1.6);
+      zig(g, Math.cos(a) * w * 0.44, -hh * 0.45 + Math.sin(a) * hh * 0.56, Math.cos(a) * w * 0.52, -hh * 0.45 + Math.sin(a) * hh * 0.66, 3, time * 30 + i, '#BFF0FF', 1.6);
     }
   }
   if (charging) {
     // tụ điện: quầng vàng quanh miệng
     const mx = isBig(k) ? 0 : k.face * 26,
-      my = isBig(k) ? -56 : -52;
+      my = (isBig(k) ? -56 : -52) * f;
     const r = 6 + (Math.sin(time * 25) * 0.5 + 0.5) * 6;
     const rg = g.createRadialGradient(mx, my, 1, mx, my, r * 2.2);
     rg.addColorStop(0, 'rgba(255,250,200,0.95)');
@@ -253,13 +202,15 @@ export function drawSnake(g: C, k: Snake, time: number, theme: number) {
     g.setLineDash([3, 4]);
     g.lineWidth = 1.5;
     g.beginPath();
-    g.arc(0, -h * 0.5, w * 0.3, time * 2, time * 2 + TAU * 0.8);
+    g.arc(0, -hh * 0.5, w * 0.3, time * 2, time * 2 + TAU * 0.8);
     g.stroke();
     g.setLineDash([]);
   }
   g.restore();
-  if (k.st === KS.Stun || k.st === KS.Over) stars(g, k.x + (isBig(k) ? 0 : k.face * 18), k.y - (isBig(k) ? 80 : 74), time, 11);
+  if (k.st === KS.Stun || k.st === KS.Over) stars(g, k.x + (isBig(k) ? 0 : k.face * 18), k.y - (isBig(k) ? 80 : 74) * f, time, 11);
 }
+/** phần dưới ảnh Rắn (tổ, khúc cuộn) không co giãn khi vươn cổ */
+const SNAKE_BASE = 0.3;
 
 /** Dây đèn Giáng sinh quấn quanh cổ Rắn */
 function stringLights(g: C, k: Snake, w: number, h: number, time: number, flip: boolean) {
@@ -300,7 +251,7 @@ function stringLights(g: C, k: Snake, w: number, h: number, time: number, flip: 
 /** Thanh máu Rắn vẽ trên đầu (ngoài HUD) */
 export function drawSnakeHp(g: C, k: Snake) {
   if (k.st === KS.Dorm || k.st === KS.Gone || k.st === KS.Dying) return;
-  const y = k.y - (isBig(k) ? 98 : 90);
+  const y = k.y - (isBig(k) ? 98 : 90) * (SNAKE_BASE + (1 - SNAKE_BASE) * k.lenV);
   const w = Math.min(70, 10 + k.max * 5);
   g.fillStyle = 'rgba(255,255,255,0.85)';
   g.strokeStyle = OUT;
@@ -362,7 +313,9 @@ export function drawShot(g: C, s: Shot, time: number, theme: number) {
       break;
     }
     case SH.Bolt: {
-      const d = Math.sign(s.vx) || 1;
+      const sp = Math.hypot(s.vx, s.vy) || 1;
+      const ux = s.vx / sp || 1,
+        uy = s.vy / sp;
       const glow = g.createRadialGradient(s.x, s.y, 2, s.x, s.y, 18);
       glow.addColorStop(0, 'rgba(255,240,150,0.7)');
       glow.addColorStop(1, 'rgba(255,200,80,0)');
@@ -370,12 +323,32 @@ export function drawShot(g: C, s: Shot, time: number, theme: number) {
       g.beginPath();
       g.arc(s.x, s.y, 18, 0, TAU);
       g.fill();
-      bolt(g, s.x - d * 14, s.y + 2, s.x + d * 13, s.y - 2, 4, Math.floor(time * 20) + s.id, 1);
+      bolt(g, s.x - ux * 14 + uy * 2, s.y - uy * 14 + 2 * ux * ux, s.x + ux * 13 - uy * 2, s.y + uy * 13 - 2 * ux * ux, 4, Math.floor(time * 20) + s.id, 1);
       break;
     }
     case SH.Ball:
       ball(g, s.x, s.y, time, s.id);
       break;
+    case SH.Fly: {
+      // Đạn Ruồi: con ruồi phát sáng kéo vệt
+      const glow = g.createRadialGradient(s.x, s.y, 1, s.x, s.y, 14);
+      glow.addColorStop(0, 'rgba(255,245,170,0.9)');
+      glow.addColorStop(1, 'rgba(255,200,90,0)');
+      g.fillStyle = glow;
+      g.beginPath();
+      g.arc(s.x, s.y, 14, 0, TAU);
+      g.fill();
+      const sp = Math.hypot(s.vx, s.vy) || 1;
+      g.strokeStyle = 'rgba(255,210,120,0.7)';
+      g.lineWidth = 3;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(s.x, s.y);
+      g.lineTo(s.x - (s.vx / sp) * 18, s.y - (s.vy / sp) * 18);
+      g.stroke();
+      drawFly(g, { x: s.x, y: s.y }, time);
+      break;
+    }
     case SH.Strike:
     case SH.Pillar:
       column(g, s, time);

@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
 import { App } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
 import { StatusBar } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { FirebaseCrashlytics } from '@capacitor-firebase/crashlytics';
@@ -48,7 +49,35 @@ function reportJsErrors() {
   window.addEventListener('unhandledrejection', (ev) => send(ev.reason, 'promise'));
 }
 
+/** Rung khi chơi (người chơi tắt được trong Cài đặt) */
+export const hapticsOn = () => localStorage.getItem('echiu-haptic') !== '0';
+export const setHaptics = (on: boolean) => localStorage.setItem('echiu-haptic', on ? '1' : '0');
+
+/** Trang chính sách / điều khoản / hỗ trợ (GitHub Pages) */
+const LEGAL = 'https://quangninh-io.github.io/privacy-policy/ech-iu';
+export const PRIVACY_URL = `${LEGAL}/policy.html`;
+export const TERMS_URL = `${LEGAL}/terms.html`;
+export const SUPPORT_URL = `${LEGAL}/support.html`;
+
+/** Mở trang web: trong app dùng trình duyệt của hệ thống (Custom Tab / Safari), đóng lại là về game */
+export function openUrl(url: string) {
+  if (isNative) Browser.open({ url, presentationStyle: 'popover' }).catch(() => window.open(url, '_blank'));
+  else window.open(url, '_blank', 'noopener');
+}
+
+/** Phiên bản app (bản web: theo package.json lúc build) */
+export async function appVersion(): Promise<string> {
+  if (isNative) {
+    try {
+      const i = await App.getInfo();
+      return `${i.version} (${i.build})`;
+    } catch {}
+  }
+  return __APP_VERSION__;
+}
+
 export function haptic(strength: 'light' | 'medium' | 'heavy' = 'light') {
+  if (!hapticsOn()) return;
   if (isNative) {
     const style = strength === 'heavy' ? ImpactStyle.Heavy : strength === 'medium' ? ImpactStyle.Medium : ImpactStyle.Light;
     Haptics.impact({ style }).catch(() => {});

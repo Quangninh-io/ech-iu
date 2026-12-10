@@ -1,4 +1,6 @@
-/** Âm thanh tổng hợp bằng WebAudio, không cần file. */
+/** Hiệu ứng âm thanh tổng hợp bằng WebAudio + nhạc nền (file bgm.m4a, phát lặp). */
+import bgmUrl from '../assets/music/bgm.m4a';
+
 type Sfx =
   | 'jump' | 'tongue' | 'gulp' | 'spit' | 'fly' | 'die' | 'win' | 'pop' | 'click' | 'land' | 'cp' | 'gate'
   | 'zap' | 'charge' | 'sting' | 'dust' | 'shield' | 'block' | 'item' | 'hit' | 'clink' | 'boss' | 'crack' | 'heavy';
@@ -6,23 +8,78 @@ type Sfx =
 class AudioFx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  muted = localStorage.getItem('echiu-muted') === '1';
+  /** âm lượng nhạc nền / tiếng hiệu ứng (0..1), người chơi chỉnh trong Cài đặt */
+  musicVol = readVol('echiu-music');
+  sfxVol = readVol('echiu-sfx');
+  private music: HTMLAudioElement | null = null;
+  private musicGain: GainNode | null = null;
 
+  constructor() {
+    // app chạy nền / khoá màn hình thì tắt nhạc, quay lại thì phát tiếp
+    document.addEventListener('visibilitychange', () => this.syncMusic());
+  }
+
+  /** gọi trong cử chỉ chạm/phím đầu tiên (trình duyệt chặn tự phát) */
   unlock() {
     if (!this.ctx) {
       const AC = window.AudioContext || (window as any).webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.35;
+      this.master.gain.value = SFX_VOL * this.sfxVol;
       this.master.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (!this.music) {
+      const a = new Audio(bgmUrl);
+      a.loop = true;
+      a.preload = 'auto';
+      a.setAttribute('playsinline', '');
+      this.music = a;
+      try {
+        // đi qua WebAudio để chỉnh được âm lượng cả trên iOS (iOS bỏ qua audio.volume)
+        const src = this.ctx.createMediaElementSource(a);
+        const g = this.ctx.createGain();
+        g.gain.value = MUSIC_VOL * this.musicVol;
+        src.connect(g);
+        g.connect(this.ctx.destination);
+        this.musicGain = g;
+      } catch {
+        a.volume = MUSIC_VOL * this.musicVol;
+      }
+    }
+    this.syncMusic();
   }
 
-  setMuted(m: boolean) {
-    this.muted = m;
-    localStorage.setItem('echiu-muted', m ? '1' : '0');
+  /** đang chiếu quảng cáo: tắt nhạc và tiếng (không đổi lựa chọn tắt/bật âm của người chơi) */
+  private adOn = false;
+  setAdPlaying(on: boolean) {
+    this.adOn = on;
+    this.syncMusic();
+  }
+
+  setMusicVol(v: number) {
+    this.musicVol = Math.max(0, Math.min(1, v));
+    localStorage.setItem('echiu-music', String(this.musicVol));
+    if (this.musicGain) this.musicGain.gain.value = MUSIC_VOL * this.musicVol;
+    else if (this.music) this.music.volume = MUSIC_VOL * this.musicVol;
+    this.syncMusic();
+  }
+
+  setSfxVol(v: number) {
+    this.sfxVol = Math.max(0, Math.min(1, v));
+    localStorage.setItem('echiu-sfx', String(this.sfxVol));
+    if (this.master) this.master.gain.value = SFX_VOL * this.sfxVol;
+  }
+
+  private syncMusic() {
+    const a = this.music;
+    if (!a) return;
+    if (this.musicVol <= 0 || this.adOn || document.hidden) a.pause();
+    else if (a.paused) {
+      if (this.ctx?.state === 'suspended') this.ctx.resume();
+      a.play().catch(() => {});
+    }
   }
 
   private tone(type: OscillatorType, f0: number, f1: number, dur: number, vol = 0.5, delay = 0) {
@@ -59,7 +116,7 @@ class AudioFx {
   }
 
   play(s: Sfx) {
-    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    if (this.sfxVol <= 0 || this.adOn || !this.ctx || this.ctx.state !== 'running') return;
     switch (s) {
       case 'jump':
         this.tone('square', 300, 620, 0.12, 0.18);
@@ -145,6 +202,16 @@ class AudioFx {
         break;
     }
   }
+}
+
+const MUSIC_VOL = 0.4;
+const SFX_VOL = 0.35;
+
+/** Đọc âm lượng đã lưu; bản cũ chỉ có nút tắt/bật (echiu-muted) */
+function readVol(key: string) {
+  const v = localStorage.getItem(key);
+  if (v !== null && !Number.isNaN(Number(v))) return Math.max(0, Math.min(1, Number(v)));
+  return localStorage.getItem('echiu-muted') === '1' ? 0 : 1;
 }
 
 export const audio = new AudioFx();

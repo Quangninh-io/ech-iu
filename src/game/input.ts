@@ -8,6 +8,8 @@ export interface FireCmd {
   screen?: { x: number; y: number };
   /** giữ nút bao lâu trước khi thả (giây) — Ếch Nam giữ đủ lâu thành Lưỡi Đạn Nặng */
   held: number;
+  /** nút cảm ứng đã bấm: 'tongue' chỉ lè lưỡi, 'spit' chỉ nhổ; không có = bàn phím/chuột (tự hiểu theo lúc đó) */
+  kind?: 'tongue' | 'spit';
 }
 
 export class Input {
@@ -17,6 +19,7 @@ export class Input {
   private jumpQueued = false;
   private fireQueue: FireCmd[] = [];
   private skillQueued = false;
+  private shootQueued = false;
   /** lúc bắt đầu giữ nút lưỡi (ms), 0 = không giữ */
   private holdStart = 0;
   private keys = new Set<string>();
@@ -26,6 +29,8 @@ export class Input {
   /** Đang giữ nút lưỡi để ngắm */
   aiming = false;
   aimAngle: number | null = null;
+  /** đang giữ nút nào để ngắm (null = chuột/bàn phím) */
+  aimKind: 'tongue' | 'spit' | null = null;
   /** Ngắm bằng chuột: toạ độ màn hình */
   mouseAim: { x: number; y: number } | null = null;
   enabled = true;
@@ -55,6 +60,7 @@ export class Input {
       }
       if (k === 'j' || k === 'x' || k === 'k') this.holdStart = performance.now();
       if (k === 'e' || k === 'l' || k === 'shift' || k === 'c') this.skillQueued = true;
+      if (k === 'f' || k === 'q' || k === 'v') this.shootQueued = true;
       this.syncKeys();
     });
     on(window, 'keyup', (e: KeyboardEvent) => {
@@ -91,7 +97,20 @@ export class Input {
     const jump = root.querySelector<HTMLElement>('#btn-jump');
     const tongue = root.querySelector<HTMLElement>('#btn-tongue');
     const knob = root.querySelector<HTMLElement>('#tongue-knob');
+    const spit = root.querySelector<HTMLElement>('#btn-spit');
+    const spitKnob = root.querySelector<HTMLElement>('#spit-knob');
     const skill = root.querySelector<HTMLElement>('#btn-skill');
+    const shoot = root.querySelector<HTMLElement>('#btn-shoot');
+    if (shoot) {
+      on(shoot, 'pointerdown', (e: PointerEvent) => {
+        e.preventDefault();
+        this.shootQueued = true;
+        shoot.classList.add('down');
+      });
+      const up = () => shoot.classList.remove('down');
+      on(shoot, 'pointerup', up);
+      on(shoot, 'pointercancel', up);
+    }
 
     if (skill) {
       on(skill, 'pointerdown', (e: PointerEvent) => {
@@ -159,7 +178,8 @@ export class Input {
       on(jump, 'pointercancel', end);
     }
 
-    if (tongue) {
+    // nút LƯỠI và nút NHỔ: chạm nhanh = theo hướng mặc định, giữ rồi kéo như cần gạt để ngắm
+    const stick = (btn: HTMLElement, knob: HTMLElement | null, kind: 'tongue' | 'spit') => {
       let id = -1;
       let sx = 0,
         sy = 0,
@@ -171,20 +191,21 @@ export class Input {
         const k = d > max ? max / d : 1;
         knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
       };
-      on(tongue, 'pointerdown', (e: PointerEvent) => {
+      on(btn, 'pointerdown', (e: PointerEvent) => {
         e.preventDefault();
         if (id !== -1) return;
         id = e.pointerId;
-        tongue.setPointerCapture(id);
+        btn.setPointerCapture(id);
         sx = e.clientX;
         sy = e.clientY;
         dragged = false;
         this.aiming = true;
         this.aimAngle = null;
         this.holdStart = performance.now();
-        tongue.classList.add('down');
+        this.aimKind = kind;
+        btn.classList.add('down');
       });
-      on(tongue, 'pointermove', (e: PointerEvent) => {
+      on(btn, 'pointermove', (e: PointerEvent) => {
         if (e.pointerId !== id) return;
         const dx = e.clientX - sx,
           dy = e.clientY - sy;
@@ -196,15 +217,20 @@ export class Input {
         if (e.pointerId !== id) return;
         id = -1;
         const held = this.takeHold();
-        if (!cancel) this.fireQueue.push({ angle: dragged ? this.aimAngle : null, held });
+        if (!cancel) this.fireQueue.push({ angle: dragged ? this.aimAngle : null, held, kind });
         this.aiming = false;
         this.aimAngle = null;
+        this.aimKind = null;
         setKnob(0, 0);
-        tongue.classList.remove('down');
+        btn.classList.remove('down');
       };
-      on(tongue, 'pointerup', (e: PointerEvent) => end(e, false));
-      on(tongue, 'pointercancel', (e: PointerEvent) => end(e, true));
-    }
+      on(btn, 'pointerup', (e: PointerEvent) => end(e, false));
+      on(btn, 'pointercancel', (e: PointerEvent) => end(e, true));
+      // nút bị ẩn khi đang giữ (vd. người ấy thoát khỏi miệng): huỷ, tránh kẹt nút
+      on(btn, 'lostpointercapture', (e: PointerEvent) => end(e, true));
+    };
+    if (tongue) stick(tongue, knob, 'tongue');
+    if (spit) stick(spit, spitKnob, 'spit');
   }
 
   private jumpHeldTouch = false;
@@ -218,6 +244,12 @@ export class Input {
   /** Đang giữ nút lưỡi được bao lâu (giây) */
   get holding() {
     return this.holdStart ? (performance.now() - this.holdStart) / 1000 : 0;
+  }
+
+  consumeShoot() {
+    const s = this.shootQueued && this.enabled;
+    this.shootQueued = false;
+    return s;
   }
 
   consumeSkill() {
@@ -247,6 +279,7 @@ export class Input {
   clearQueued() {
     this.jumpQueued = false;
     this.skillQueued = false;
+    this.shootQueued = false;
     this.fireQueue = [];
   }
 

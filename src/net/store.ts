@@ -19,6 +19,11 @@ export interface Store {
   cancelOnDisconnect(path: string): void;
   /** Theo dõi kết nối tới máy chủ */
   onConnection(cb: (connected: boolean) => void): Unsub;
+  /** Mở/đóng kết nối tới máy chủ. Chỉ mở khi đang ở trong phòng để không chiếm suất kết nối
+   *  (gói Firebase miễn phí giới hạn 100 kết nối cùng lúc). Trả về khi đã thông (hoặc hết giờ chờ). */
+  connect(on: boolean, waitMs?: number): Promise<boolean>;
+  /** Giờ máy chủ (ms) — đồng hồ chung để 2 máy chạy bục di chuyển khớp nhau */
+  serverNow(): number;
 }
 
 export function firebaseConfigFromEnv(): Record<string, string> | null {

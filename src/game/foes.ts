@@ -19,6 +19,7 @@ export enum SH {
   Pillar = 4, // cột sét đứng lâu
   Dust = 5, // phấn Bướm
   Refl = 6, // Ếch Nam nhổ ngược
+  Fly = 7, // Đạn Ruồi: ăn đủ ruồi thì bắn ra, giết Ong/Bướm
 }
 
 export interface Shot {
@@ -116,6 +117,7 @@ export enum BS {
   Idle = 0,
   Aim = 1, // Ong phồng má / Bướm phát sáng
   Stun = 2,
+  Dead = 3, // trúng Đạn Ruồi: biến mất hẳn
 }
 
 export interface Flyer {
@@ -191,6 +193,8 @@ enum AT {
   Pillar,
   Strike,
   Bolt2,
+  Tall, // vươn dài cổ, bắn chéo xuống từ trên cao (màn 8+)
+  Low, // thu ngắn người, bắn hai tia sát đất về hai phía (màn 8+)
 }
 
 interface TierDef {
@@ -210,10 +214,14 @@ const TIER: TierDef[] = [
   { cd: 2.2, atk: [AT.Bolt, AT.Ball], spd: 150 }, // cấp 3
   { cd: 2.3, atk: [AT.Bolt, AT.Pillar], spd: 150, armor: true }, // cấp 4
   { cd: 2.0, atk: [AT.Strike, AT.Ball], spd: 150 }, // cấp 5
-  { cd: 2.0, atk: [AT.Bolt2], spd: 170, crawl: true }, // cấp 6
-  { cd: 2.2, atk: [AT.Bolt, AT.Ball], spd: 160, chase: true }, // cấp 7
-  { cd: 2.3, atk: [AT.Ball, AT.Bolt], spd: 160, armor: true }, // Final (pha 1)
+  { cd: 1.9, atk: [AT.Bolt2, AT.Tall, AT.Bolt2, AT.Low], spd: 175, crawl: true }, // cấp 6
+  { cd: 2.0, atk: [AT.Bolt, AT.Tall, AT.Ball, AT.Low], spd: 170, chase: true }, // cấp 7
+  { cd: 1.8, atk: [AT.Ball, AT.Tall, AT.Bolt, AT.Low], spd: 190, armor: true }, // Final (pha 1)
 ];
+/** Final Boss pha 2, số loạt tia mỗi lần cuồng nộ (pha 3) và thời gian quá tải */
+const FINAL = { cd2: 1.9, rage: 4, over: 2.6 };
+/** Hệ số chiều cao Rắn: bình thường / vươn dài / thu ngắn */
+export const STRETCH = [1, 1.7, 0.6];
 
 export interface Snake {
   tier: number;
@@ -242,7 +250,15 @@ export interface Snake {
   ax0: number;
   ax1: number;
   trigX: number;
+  /** dáng: 0 bình thường, 1 vươn dài, 2 thu ngắn (đồng bộ qua mạng) */
+  len: number;
+  /** hệ số chiều cao đang hiển thị (trượt dần tới STRETCH[len]) */
+  lenV: number;
+  lenT: number;
 }
+
+/** Toạ độ y theo dáng hiện tại: dy là khoảng cách tính từ đáy khi đứng bình thường */
+const sy = (k: Snake, dy: number) => k.y - dy * k.lenV;
 
 /** Final Boss: Rắn 3 đầu */
 export const isBig = (k: Snake) => k.tier === 8;
@@ -252,38 +268,40 @@ export const snakeSolidish = (k: Snake) => k.st !== KS.Dorm && k.st !== KS.Gone 
 
 /** Vùng lè lưỡi trúng Rắn (x0,y0,x1,y1) */
 export function snakeHitBox(k: Snake) {
-  if (isBig(k)) return { x0: k.x - 56, y0: k.y - 76, x1: k.x + 56, y1: k.y - 8 };
+  if (isBig(k)) return { x0: k.x - 56, y0: sy(k, 76), x1: k.x + 56, y1: sy(k, 8) };
   const a = k.x + k.face * 32,
     b = k.x - k.face * 22;
-  return { x0: Math.min(a, b), y0: k.y - 74, x1: Math.max(a, b), y1: k.y };
+  return { x0: Math.min(a, b), y0: sy(k, 74), x1: Math.max(a, b), y1: k.y };
 }
 
 /** Các khối chạm vào là bị giật (x0,y0,x1,y1) */
 export function snakeBodyBoxes(k: Snake) {
   if (isBig(k))
     return [
-      { x0: k.x - 28, y0: k.y - 74, x1: k.x + 28, y1: k.y },
-      { x0: k.x - 54, y0: k.y - 44, x1: k.x - 22, y1: k.y - 18 },
-      { x0: k.x + 22, y0: k.y - 44, x1: k.x + 54, y1: k.y - 18 },
+      { x0: k.x - 28, y0: sy(k, 74), x1: k.x + 28, y1: k.y },
+      { x0: k.x - 54, y0: sy(k, 44), x1: k.x - 22, y1: sy(k, 18) },
+      { x0: k.x + 22, y0: sy(k, 44), x1: k.x + 54, y1: sy(k, 18) },
     ];
   const h0 = k.x + k.face * 30,
     h1 = k.x - k.face * 6;
   return [
     { x0: k.x - 22, y0: k.y - 22, x1: k.x + 22, y1: k.y },
-    { x0: Math.min(h0, h1), y0: k.y - 70, x1: Math.max(h0, h1), y1: k.y - 22 },
+    { x0: Math.min(h0, h1), y0: sy(k, 70), x1: Math.max(h0, h1), y1: sy(k, 22) },
   ];
 }
 
 export function snakeMouth(k: Snake) {
-  if (isBig(k)) return { x: k.x, y: k.y - 56 };
-  return { x: k.x + k.face * 26, y: k.y - 52 };
+  if (isBig(k)) return { x: k.x, y: sy(k, 56) };
+  return { x: k.x + k.face * 26, y: sy(k, 52) };
 }
 
 /** Trạng thái Rắn có đánh trúng được không */
 const vulnerable = (k: Snake) => k.st === KS.Idle || k.st === KS.Charge || k.st === KS.Stun || k.st === KS.Over;
 
-export type HitHow = 'tongue' | 'female' | 'heavy' | 'refl' | 'combo';
-export const HIT_DMG: Record<HitHow, number> = { tongue: 1, female: 1, heavy: 2, refl: 1, combo: 3 };
+export type HitHow = 'tongue' | 'female' | 'heavy' | 'refl' | 'combo' | 'fly';
+export const HIT_DMG: Record<HitHow, number> = { tongue: 1, female: 1, heavy: 2, refl: 1, combo: 3, fly: 1 };
+/** Ong/Bướm còn sống (chưa trúng Đạn Ruồi) */
+export const alive = (o: Flyer) => o.st !== BS.Dead;
 
 /** Ảnh chụp gửi qua mạng */
 export interface FoeSnap {
@@ -316,6 +334,13 @@ export class Foes {
   spawned: Shot[] = [];
   /** có gì vừa đổi cần gửi ngay */
   dirty = false;
+  /** Màn 8+: cứ `swarm` giây lại có Ong/Bướm bay tới (0 = tắt) */
+  private swarm: number;
+  private swarmT = 8;
+  private swarmFlip = false;
+  private waveB = new Set<number>();
+  private waveM = new Set<number>();
+  private lw: number;
 
   constructor(
     lv: Level,
@@ -327,6 +352,8 @@ export class Foes {
     this.bflyKind = Math.min(BFLY.length - 1, def.bfly ?? 1);
     this.bees = lv.bees.map((p, i) => flyer(p, i * 1.7));
     this.bflies = lv.bflies.map((p, i) => flyer(p, i * 2.3 + 1));
+    this.swarm = def.swarm ?? 0;
+    this.lw = lv.w * TILE;
     const bd = def.boss;
     if (bd && lv.snakes.length) {
       const h = lv.snakes[0];
@@ -357,12 +384,15 @@ export class Foes {
         ax0: bd.arena[0] * TILE,
         ax1: (bd.arena[1] + 1) * TILE,
         trigX: (bd.trig ?? bd.arena[0]) * TILE,
+        len: 0,
+        lenV: 1,
+        lenT: 0,
       };
     }
   }
 
   get any() {
-    return this.bees.length > 0 || this.bflies.length > 0 || !!this.snake;
+    return this.bees.length > 0 || this.bflies.length > 0 || !!this.snake || this.swarm > 0;
   }
 
   /** Hàng rào điện còn bật (Rắn chưa bị hạ) */
@@ -387,6 +417,65 @@ export class Foes {
     for (const b of this.bees) this.updateBee(b, dt, frogs, solidAt);
     for (const m of this.bflies) this.updateBfly(m, dt, frogs);
     if (this.snake) this.updateSnake(this.snake, dt, frogs, solidAt);
+    this.updateSwarm(dt, frogs, solidAt);
+  }
+
+  // ---------- Ong/Bướm bay tới liên tục (màn 8+) ----------
+  private updateSwarm(dt: number, frogs: FrogInfo[], solidAt: SolidAt) {
+    if (!this.swarm || !frogs.length) return;
+    this.swarmT -= dt;
+    if (this.swarmT > 0) return;
+    this.swarmT = this.swarm;
+    const k = this.snake;
+    // đang đánh Rắn thì bớt quân để còn sức đánh boss
+    const boss = !!k && snakeShown(k) && k.st !== KS.Dying && frogs.some((f) => f.x > k.ax0 - 2 * TILE && f.x < k.ax1);
+    const lead = frogs.reduce((a, f) => (f.x > a.x ? f : a));
+    const rear = frogs.reduce((a, f) => (f.x < a.x ? f : a));
+    this.swarmFlip = !this.swarmFlip;
+    for (const bee of [this.swarmFlip, !this.swarmFlip]) {
+      const list = bee ? this.bees : this.bflies;
+      const wave = bee ? this.waveB : this.waveM;
+      // mỗi loại chỉ 1 con bay tới cùng lúc (đã có địa hình khó)
+      const pool = 1;
+      const cap = boss ? 1 : pool;
+      if ([...wave].filter((i) => alive(list[i]) && near(list[i], frogs)).length >= cap) continue;
+      // chọn chỗ: thường bay tới từ phía trước, đôi khi đuổi từ phía sau
+      const ahead = Math.random() < 0.75;
+      const ref = ahead ? lead : rear;
+      const dir = ahead ? 1 : -1;
+      const hx = Math.max(2 * TILE, Math.min(this.lw - 2 * TILE, ref.x + dir * (4 + Math.random() * 3) * TILE));
+      let hy = ref.y - (3 + Math.random() * 1.5) * TILE;
+      for (let n = 0; n < 6 && solidAt(hx, hy); n++) hy -= TILE;
+      if (solidAt(hx, hy) || hy < TILE * 1.5) continue;
+      const sx = Math.max(0, Math.min(this.lw, ref.x + dir * 13 * TILE)),
+        sy = hy - 2 * TILE;
+      let o: Flyer | undefined;
+      if (wave.size < pool) {
+        o = flyer({ x: sx, y: sy }, Math.random() * 6);
+        wave.add(list.length);
+        list.push(o);
+      } else {
+        // dùng lại con đã bị bắn hạ hoặc bị bỏ xa phía sau
+        for (const i of wave) {
+          const c = list[i];
+          if (!alive(c) || !near(c, frogs)) {
+            o = c;
+            break;
+          }
+        }
+        if (!o) continue;
+        o.x = sx;
+        o.y = sy;
+      }
+      o.hx = hx;
+      o.hy = hy;
+      o.st = BS.Idle;
+      o.cool = 2;
+      o.burst = 0;
+      o.face = -dir;
+      this.dirty = true;
+      return; // mỗi lượt một con
+    }
   }
 
   private nearest(x: number, y: number, frogs: FrogInfo[]) {
@@ -421,6 +510,7 @@ export class Foes {
   private updateBee(b: Flyer, dt: number, frogs: FrogInfo[], solidAt: SolidAt) {
     const P = BEE[this.beeKind];
     b.ph += dt;
+    if (b.st === BS.Dead) return;
     if (b.st === BS.Stun) {
       b.t -= dt;
       b.y += Math.sin(b.ph * 9) * 0.3;
@@ -488,6 +578,7 @@ export class Foes {
   private updateBfly(m: Flyer, dt: number, frogs: FrogInfo[]) {
     const P = BFLY[this.bflyKind];
     m.ph += dt;
+    if (m.st === BS.Dead) return;
     if (m.st === BS.Stun) {
       m.t -= dt;
       if (m.t <= 0) {
@@ -538,6 +629,18 @@ export class Foes {
     }
     if (k.hurtT > 0) k.hurtT -= dt;
     if (k.slowT > 0) k.slowT -= dt;
+    stepLen(k, dt);
+    if (k.len && (k.st === KS.Stun || k.st === KS.Dive || k.st === KS.Dying || k.st === KS.Over)) {
+      k.len = 0;
+      this.dirty = true;
+    }
+    if (k.lenT > 0) {
+      k.lenT -= dt;
+      if (k.lenT <= 0 && k.len && k.st === KS.Idle) {
+        k.len = 0;
+        this.dirty = true;
+      }
+    }
     const kd = k.slowT > 0 ? dt * 0.5 : dt;
     const inArena = frogs.filter((f) => f.x > k.ax0 - 3 * TILE && f.x < k.ax1 + TILE);
     const tg = this.nearest(k.x, k.y - 30, inArena.length ? inArena : frogs);
@@ -608,7 +711,7 @@ export class Foes {
           const y = k.y - 13;
           this.emit(SH.Bolt, k.x - 40, y, -190, 0);
           this.emit(SH.Bolt, k.x + 40, y, 190, 0);
-          if (k.burst === 2) {
+          if (k.burst % 2 === 0) {
             // loạt giữa: thêm tia cao để không đứng yên trên lá sen được mãi
             this.emit(SH.Bolt, k.x - 40, y - 64, -170, 0);
             this.emit(SH.Bolt, k.x + 40, y - 64, 170, 0);
@@ -617,7 +720,7 @@ export class Foes {
           k.t = 0.9;
           if (k.burst <= 0) {
             k.st = KS.Over;
-            k.t = 3.2;
+            k.t = FINAL.over;
           }
           this.dirty = true;
         }
@@ -626,8 +729,8 @@ export class Foes {
         k.t -= dt;
         if (k.t <= 0) {
           k.st = KS.Rage;
-          k.burst = 3;
-          k.t = 1.2;
+          k.burst = FINAL.rage;
+          k.t = 1.1;
           this.dirty = true;
         }
         break;
@@ -645,6 +748,10 @@ export class Foes {
         if (k.cool <= 0 && inArena.length) {
           k.st = KS.Charge;
           k.t = 0.8;
+          // vươn cổ / thu người ngay lúc tụ điện để người chơi kịp thấy
+          const list = this.attacks(k, T);
+          const a = list[k.atkI % list.length];
+          k.len = a === AT.Tall ? 1 : a === AT.Low ? 2 : 0;
           this.dirty = true;
         }
         break;
@@ -656,7 +763,8 @@ export class Foes {
           this.attack(k, list[k.atkI % list.length], T, inArena.length ? inArena : frogs, tg, solidAt);
           k.atkI++;
           k.st = KS.Idle;
-          k.cool = k.tier === 8 && k.phase === 2 ? 2.4 : T.cd;
+          k.cool = k.tier === 8 && k.phase === 2 ? FINAL.cd2 : T.cd;
+          if (k.len) k.lenT = 0.7;
           this.dirty = true;
         }
         break;
@@ -664,7 +772,7 @@ export class Foes {
   }
 
   private attacks(k: Snake, T: TierDef): AT[] {
-    if (k.tier === 8 && k.phase === 2) return [AT.Strike, AT.Bolt];
+    if (k.tier === 8 && k.phase === 2) return [AT.Strike, AT.Tall, AT.Bolt, AT.Low];
     return T.atk;
   }
 
@@ -699,6 +807,29 @@ export class Foes {
         this.emit(SH.Pillar, x, this.ceilingAbove(x, floorY, solidAt), 0, 0, floorY);
         break;
       }
+      case AT.Tall: {
+        // từ trên cao bắn chéo xuống: lá sen, hoa treo cũng không an toàn
+        const m = snakeMouth(k);
+        const tx = tg ? tg.x : k.x + k.face * 140,
+          ty = tg ? tg.y : floorY - 16;
+        const a = Math.atan2(ty - m.y, tx - m.x);
+        const sp = T.spd * 1.1;
+        const spread = isBig(k) ? [-0.16, 0, 0.16] : [-0.1, 0.1];
+        for (const d of spread) this.emit(SH.Bolt, m.x, m.y, Math.cos(a + d) * sp, Math.sin(a + d) * sp);
+        break;
+      }
+      case AT.Low: {
+        // nằm rạp xuống, phóng hai tia sát đất về hai phía: phải nhảy
+        const y = floorY - 8;
+        const sp = T.spd * 1.25;
+        this.emit(SH.Bolt, k.x - 30, y, -sp, 0);
+        this.emit(SH.Bolt, k.x + 30, y, sp, 0);
+        if (isBig(k)) {
+          this.emit(SH.Bolt, k.x - 30, y - 40, -sp * 0.8, 0);
+          this.emit(SH.Bolt, k.x + 30, y - 40, sp * 0.8, 0);
+        }
+        break;
+      }
       case AT.Strike:
         for (const f of frogs.slice(0, 2)) {
           const x = Math.max(k.ax0 + 16, Math.min(k.ax1 - 16, f.x));
@@ -713,7 +844,13 @@ export class Foes {
   applyHit(w: string, i: number, how: HitHow): 'hit' | 'clink' | 'none' {
     if (w === 'b' || w === 'm') {
       const o = (w === 'b' ? this.bees : this.bflies)[i];
-      if (!o) return 'none';
+      if (!o || !alive(o)) return 'none';
+      this.dirty = true;
+      if (how === 'fly') {
+        o.st = BS.Dead;
+        o.burst = 0;
+        return 'hit';
+      }
       o.st = BS.Stun;
       o.t = how === 'refl' ? 3 : 2;
       o.burst = 0;
@@ -740,18 +877,19 @@ export class Foes {
       return 'hit';
     }
     if (k.tier === 8) {
-      if (k.phase === 1 && k.hp <= 8) {
+      if (k.phase === 1 && k.hp <= Math.ceil((k.max * 2) / 3)) {
         k.phase = 2;
         k.armor = false;
         k.armorT = 0;
         k.floor = 0;
         k.floorT = 2;
       }
-      if (k.phase === 2 && k.hp <= 4) {
+      if (k.phase === 2 && k.hp <= Math.ceil(k.max / 3)) {
         k.phase = 3;
         k.floor = 0;
+        k.len = 0;
         k.st = KS.Rage;
-        k.burst = 3;
+        k.burst = FINAL.rage;
         k.t = 1.1;
         return 'hit';
       }
@@ -780,7 +918,7 @@ export class Foes {
     if (this.bees.length) s.b = this.bees.flatMap((b) => [Math.round(b.x), Math.round(b.y), b.st, b.face]);
     if (this.bflies.length) s.m = this.bflies.flatMap((m) => [Math.round(m.x), Math.round(m.y), m.st]);
     const k = this.snake;
-    if (k) s.k = [Math.round(k.x), k.st, k.hp, (k.armor ? 1 : 0) | (k.slowT > 0 ? 2 : 0), k.face, k.phase, k.floor];
+    if (k) s.k = [Math.round(k.x), k.st, k.hp, (k.armor ? 1 : 0) | (k.slowT > 0 ? 2 : 0), k.face, k.phase, k.floor, k.len];
     return s;
   }
 
@@ -788,6 +926,16 @@ export class Foes {
   applySnap(s: FoeSnap): { hurt: boolean } {
     const out = { hurt: false };
     const b = s.b ?? [];
+    // Ong/Bướm mới bay tới (màn 8+)
+    while (this.bees.length < b.length / 4) {
+      const i = this.bees.length;
+      this.bees.push(flyer({ x: b[i * 4], y: b[i * 4 + 1] }, Math.random() * 6));
+    }
+    const m0 = s.m ?? [];
+    while (this.bflies.length < m0.length / 3) {
+      const i = this.bflies.length;
+      this.bflies.push(flyer({ x: m0[i * 3], y: m0[i * 3 + 1] }, Math.random() * 6));
+    }
     this.bees.forEach((o, i) => {
       if (b.length < i * 4 + 4) return;
       o.tx = b[i * 4];
@@ -818,6 +966,7 @@ export class Foes {
       k.face = a[4];
       k.phase = a[5];
       k.floor = a[6];
+      k.len = a[7] ?? 0;
       // vừa lặn sang chỗ khác: nhảy thẳng tới, không trượt ngang
       if (prevSt === KS.Dive && k.st !== KS.Dive) k.x = k.tx;
       if (prevSt === KS.Dorm) k.x = k.tx;
@@ -845,8 +994,20 @@ export class Foes {
     if (k) {
       if (Math.abs(k.tx - k.x) > 200) k.x = k.tx;
       k.x += (k.tx - k.x) * q;
+      stepLen(k, dt);
       if (k.hurtT > 0) k.hurtT -= dt;
       if (k.t > 0) k.t -= dt;
     }
   }
+}
+
+/** dáng Rắn trượt mượt tới dáng đích */
+function stepLen(k: Snake, dt: number) {
+  const t = STRETCH[k.len] ?? 1;
+  k.lenV += (t - k.lenV) * (1 - Math.exp(-dt * 9));
+}
+
+/** con Ong/Bướm còn ở gần hai ếch không */
+function near(o: Flyer, frogs: FrogInfo[]) {
+  return frogs.some((f) => Math.abs(o.x - f.x) < 14 * TILE && Math.abs(o.y - f.y) < 10 * TILE);
 }

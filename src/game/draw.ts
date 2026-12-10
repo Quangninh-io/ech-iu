@@ -8,14 +8,27 @@ const TAU = Math.PI * 2;
 const OUT = PAL.outline;
 
 // ---------------- Nền trời ----------------
+/** Nền dải màu vẽ sẵn 1 lần (theo kích thước màn): mỗi khung chỉ chép ảnh, rẻ hơn tô dải màu cả màn hình */
+let skyCache: { c: HTMLCanvasElement; key: string } | null = null;
+function skyFill(g: C, w: number, h: number, stops: (string | number)[]) {
+  const key = `${w}x${h}:${stops.join()}`;
+  if (skyCache?.key !== key) {
+    const c = skyCache?.c ?? document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const cg = c.getContext('2d')!;
+    const grad = cg.createLinearGradient(0, 0, 0, h);
+    for (let i = 0; i < stops.length; i += 2) grad.addColorStop(stops[i + 1] as number, stops[i] as string);
+    cg.fillStyle = grad;
+    cg.fillRect(0, 0, w, h);
+    skyCache = { c, key };
+  }
+  g.drawImage(skyCache.c, 0, 0);
+}
+
 export function drawSky(g: C, w: number, h: number, camX: number, camY: number, S: number, time: number, theme = 0) {
   if (theme === 1) return drawXmasSky(g, w, h, camX, camY, S, time);
-  const grad = g.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, '#F9D6CF');
-  grad.addColorStop(0.55, '#FBEBD8');
-  grad.addColorStop(1, '#E3F1DA');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, w, h);
+  skyFill(g, w, h, ['#F9D6CF', 0, '#FBEBD8', 0.55, '#E3F1DA', 1]);
 
   // mây
   for (let i = 0; i < 7; i++) {
@@ -37,12 +50,7 @@ function hash(a: number, b: number) {
 }
 
 function drawXmasSky(g: C, w: number, h: number, camX: number, camY: number, S: number, time: number) {
-  const grad = g.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, '#F4E2CC');
-  grad.addColorStop(0.6, '#F8EBDC');
-  grad.addColorStop(1, '#EEF1F4');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, w, h);
+  skyFill(g, w, h, ['#F4E2CC', 0, '#F8EBDC', 0.6, '#EEF1F4', 1]);
 
   // giấy dán tường: đồ Giáng sinh rải đều, trôi chậm theo camera
   if (XMAS.length) {
@@ -213,6 +221,94 @@ export function drawGate(g: C, x: number, y: number, ch: number, closed: boolean
   g.fill();
   g.lineWidth = 1.5;
   g.stroke();
+}
+
+/** Cổng Đôi: cột đá hồng có hai trái tim lồng nhau, mở khi cả hai cùng đứng trước cổng */
+export function drawTwinGate(g: C, x: number, y: number, closed: boolean, time: number) {
+  const px = x * TILE,
+    py = y * TILE;
+  if (!closed) {
+    g.strokeStyle = '#E0789E';
+    g.globalAlpha = 0.35;
+    g.setLineDash([3, 4]);
+    g.lineWidth = 1.5;
+    g.strokeRect(px + 6, py + 1, TILE - 12, TILE - 2);
+    g.setLineDash([]);
+    g.globalAlpha = 1;
+    return;
+  }
+  g.fillStyle = '#F4A9C4';
+  g.strokeStyle = OUT;
+  g.lineWidth = 2.2;
+  g.beginPath();
+  g.roundRect(px + 4, py - 0.5, TILE - 8, TILE + 1, 4);
+  g.fill();
+  g.stroke();
+  // hai trái tim nhỏ nhấp nháy
+  const s = 1 + Math.sin(time * 4 + y) * 0.08;
+  for (const [dx, col] of [[-3.5, '#FF6F9C'], [3.5, '#FFC2D6']] as const) {
+    g.save();
+    g.translate(px + TILE / 2 + dx, py + TILE / 2);
+    g.scale(s, s);
+    g.fillStyle = col;
+    heartPath(g, 0, 0, 5);
+    g.fill();
+    g.lineWidth = 1.2;
+    g.stroke();
+    g.restore();
+  }
+}
+
+/** Cầu Tình Yêu: ván hồng hiện khi hai ếch đi sát nhau; tách xa thì nhấp nháy rồi biến mất */
+export function drawLoveBridge(g: C, x: number, y: number, t: number, grace: number, together: boolean, time: number) {
+  const px = x * TILE,
+    py = y * TILE;
+  if (t <= 0) {
+    g.strokeStyle = '#E0789E';
+    g.globalAlpha = 0.45;
+    g.setLineDash([3, 4]);
+    g.lineWidth = 1.5;
+    g.strokeRect(px + 1, py + 2, TILE - 2, 12);
+    g.setLineDash([]);
+    g.fillStyle = '#F7B6CC';
+    heartPath(g, px + TILE / 2, py + 8, 3);
+    g.fill();
+    g.globalAlpha = 1;
+    return;
+  }
+  const fading = !together;
+  g.globalAlpha = fading ? 0.45 + 0.4 * Math.abs(Math.sin(time * (10 + (1 - t / grace) * 20))) : 1;
+  g.fillStyle = '#F7A8C4';
+  g.strokeStyle = OUT;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(px - 0.5, py + 1, TILE + 1, 13, 3);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#FF6F9C';
+  heartPath(g, px + TILE / 2, py + 7.5, 3.6);
+  g.fill();
+  g.globalAlpha = 1;
+}
+
+/** Sợi chỉ nối hai ếch gần Cầu Tình Yêu */
+export function drawLoveLink(g: C, a: Pt, b: Pt, ok: boolean, time: number) {
+  g.save();
+  g.strokeStyle = ok ? 'rgba(255,111,156,0.75)' : 'rgba(120,110,120,0.5)';
+  g.lineWidth = 2;
+  g.setLineDash([4, 5]);
+  g.lineDashOffset = -time * 20;
+  g.beginPath();
+  g.moveTo(a.x, a.y);
+  g.lineTo(b.x, b.y);
+  g.stroke();
+  g.setLineDash([]);
+  if (ok) {
+    g.fillStyle = '#FF6F9C';
+    heartPath(g, (a.x + b.x) / 2, (a.y + b.y) / 2 - 2, 4 + Math.sin(time * 6) * 0.6);
+    g.fill();
+  }
+  g.restore();
 }
 
 export function drawBridge(g: C, x: number, y: number, ch: number, active: boolean) {
@@ -612,5 +708,86 @@ export function drawEmote(g: C, x: number, y: number, e: string, t: number) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(e, 0, -14.5);
+  g.restore();
+}
+
+/** Bục di chuyển lên xuống: ván gỗ có rêu, kèm vệt ray mờ cho biết bục chạy tới đâu */
+export function drawLift(g: C, l: { x: number; w: number; y0: number; y1: number }, y: number, time: number) {
+  // ray
+  g.save();
+  g.strokeStyle = 'rgba(90,60,30,0.28)';
+  g.lineWidth = 2;
+  g.setLineDash([4, 5]);
+  for (const rx of [l.x + 7, l.x + l.w - 7]) {
+    g.beginPath();
+    g.moveTo(rx, l.y0 - 6);
+    g.lineTo(rx, l.y1 + 14);
+    g.stroke();
+  }
+  g.setLineDash([]);
+  g.fillStyle = 'rgba(90,60,30,0.35)';
+  for (const ry of [l.y0 - 6, l.y1 + 14]) {
+    g.beginPath();
+    g.arc(l.x + 7, ry, 2.5, 0, TAU);
+    g.arc(l.x + l.w - 7, ry, 2.5, 0, TAU);
+    g.fill();
+  }
+  g.restore();
+  // ván
+  const x = l.x + 1,
+    w = l.w - 2,
+    h = 13;
+  g.lineWidth = 2.5;
+  g.strokeStyle = OUT;
+  g.fillStyle = '#C9965A';
+  g.beginPath();
+  g.roundRect(x, y, w, h, 5);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#E4B97F';
+  g.fillRect(x + 3, y + 2, w - 6, 3);
+  g.strokeStyle = '#8E6334';
+  g.lineWidth = 1.2;
+  for (let px = x + 16; px < x + w - 4; px += 16) {
+    g.beginPath();
+    g.moveTo(px, y + 2);
+    g.lineTo(px, y + h - 2);
+    g.stroke();
+  }
+  // rêu trên mặt ván, khẽ lay
+  g.fillStyle = '#8DBF5A';
+  const sway = Math.sin(time * 3 + l.x) * 0.8;
+  for (const mx of [x + 5, x + w - 9]) {
+    g.beginPath();
+    g.ellipse(mx + 2 + sway, y + 0.5, 5, 2.6, 0, Math.PI, TAU);
+    g.fill();
+  }
+}
+
+/** Mẹo lần đầu: mũi tên hồng nhún nhảy chỉ vào chỗ cần dùng + vòng sáng */
+export function drawTutMark(g: C, x: number, y: number, time: number) {
+  const b = Math.sin(time * 6) * 5;
+  const pulse = (time * 1.4) % 1;
+  g.save();
+  g.strokeStyle = `rgba(255,111,156,${0.8 * (1 - pulse)})`;
+  g.lineWidth = 3;
+  g.beginPath();
+  g.arc(x, y, 14 + pulse * 18, 0, TAU);
+  g.stroke();
+  const ty = y - 30 + b;
+  g.fillStyle = '#FF6F9C';
+  g.strokeStyle = OUT;
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.moveTo(x, ty + 12);
+  g.lineTo(x - 11, ty);
+  g.lineTo(x - 5, ty);
+  g.lineTo(x - 5, ty - 12);
+  g.lineTo(x + 5, ty - 12);
+  g.lineTo(x + 5, ty);
+  g.lineTo(x + 11, ty);
+  g.closePath();
+  g.fill();
+  g.stroke();
   g.restore();
 }

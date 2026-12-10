@@ -23,9 +23,10 @@ export const PHYS = {
 
 export const TONGUE = {
   max: 165,
-  out: 1000,
-  back: 1300,
-  reel: 900,
+  // lưỡi nhanh: thè ra / thu về nhanh, bấm liên tục được (xem fire(): đang thu về vẫn bắn tiếp)
+  out: 1450,
+  back: 1900,
+  reel: 1050,
   pull: 640,
   spit: 720,
   grabRadius: 17,
@@ -86,6 +87,21 @@ export const SKILL = {
   fireflyTime: 6,
   floatTime: 3,
   itemRespawn: 10,
+  /** Đạn Ruồi: ăn bấy nhiêu ruồi được 1 viên, mang tối đa, tốc độ bay */
+  fliesPerShot: 2,
+  maxShots: 9,
+  flyShotSpeed: 470,
+};
+
+/** Chướng ngại phải đi cùng nhau (màn 6+) */
+export const COOP = {
+  /** Cầu Tình Yêu hiện khi hai ếch cách nhau dưới bấy nhiêu px, tách xa thì còn `loveGrace` giây */
+  loveR: 5 * 32,
+  loveGrace: 1.2,
+  /** Cổng Đôi mở khi cả hai ở trong vùng quanh cổng (ngang/dọc), mở thêm `twinGrace` giây */
+  twinDx: 3.5 * 32,
+  twinDy: 4 * 32,
+  twinGrace: 1.5,
 };
 
 /** Số mạng chung của hai người cho mỗi màn */

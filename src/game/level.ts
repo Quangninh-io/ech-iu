@@ -14,6 +14,10 @@ export enum T {
   Barrier = 8,
   /** ván gỗ sập: đứng lên một lúc là rơi, vài giây sau mọc lại */
   Crumble = 9,
+  /** Cổng Đôi: chỉ mở khi cả hai ếch cùng đứng trước cổng */
+  Twin = 10,
+  /** Cầu Tình Yêu: chỉ hiện khi hai ếch đi sát nhau */
+  Love = 11,
 }
 
 /** Vật phẩm phòng vệ */
@@ -51,6 +55,29 @@ export interface Sign {
   y: number;
   text: string;
 }
+/**
+ * Bục di chuyển lên xuống (màn 7+): đứng được từ trên (như lá sen), nhảy xuyên qua từ dưới.
+ * Vị trí tính theo giờ máy chủ nên 2 máy thấy bục ở cùng chỗ.
+ */
+export interface Lift {
+  x: number;
+  w: number;
+  /** mặt trên ở điểm cao nhất / thấp nhất (px) */
+  y0: number;
+  y1: number;
+  /** pha (0 hoặc π: hai bục cạnh nhau chạy ngược chiều) */
+  ph: number;
+  /** chu kỳ (giây) */
+  per: number;
+  /** mặt trên bước hiện tại / bước trước (px) */
+  y: number;
+  py: number;
+}
+
+/** Mặt trên của bục tại thời điểm t (giây, giờ máy chủ): bắt đầu ở trên cao, chậm dần ở hai đầu */
+export const liftY = (l: Lift, t: number) =>
+  l.y0 + (l.y1 - l.y0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * t) / l.per + l.ph));
+
 export interface PadSeg {
   x0: number;
   x1: number;
@@ -78,6 +105,12 @@ export interface Level {
   snakes: Pt[];
   items: ItemSpot[];
   crumbles: number[];
+  lifts: Lift[];
+  /**
+   * Vùng bục (cụm bục di chuyển, nới thêm 7 ô mỗi bên): không nuốt được nhau, không đứng lên đầu nhau,
+   * chỉ được lè lưỡi KÉO người ấy bay sang chỗ mình.
+   */
+  tugZones: { x0: number; x1: number }[];
 }
 
 export function parseLevel(def: LevelDef): Level {
@@ -158,6 +191,12 @@ export function parseLevel(def: LevelDef): Level {
         case 'Z':
           tiles[i] = T.Barrier;
           break;
+        case 'Y':
+          tiles[i] = T.Twin;
+          break;
+        case 'L':
+          tiles[i] = T.Love;
+          break;
         case 'x':
           tiles[i] = T.Crumble;
           crumbles.push(i);
@@ -187,6 +226,22 @@ export function parseLevel(def: LevelDef): Level {
   }
   checkpoints.sort((a, b) => a.x - b.x);
 
+  // bục di chuyển: dãy M (pha 0) / W (pha ngược) là vị trí cao nhất, ':' cùng cột bên dưới là thấp nhất
+  const lifts: Lift[] = [];
+  const per = def.lift ?? 3.4;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const c = rows[y][x];
+      if ((c !== 'M' && c !== 'W') || rows[y][x - 1] === c) continue;
+      let n = 1;
+      while (rows[y][x + n] === c) n++;
+      let yb = y + 1;
+      while (yb < h && rows[yb][x] !== ':') yb++;
+      if (yb >= h) yb = y;
+      const top = y * TILE;
+      lifts.push({ x: x * TILE, w: n * TILE, y0: top, y1: yb * TILE, ph: c === 'W' ? Math.PI : 0, per, y: top, py: top });
+    }
+
   const pads: PadSeg[] = [];
   for (let y = 0; y < h; y++) {
     let start = -1;
@@ -198,6 +253,16 @@ export function parseLevel(def: LevelDef): Level {
         start = -1;
       }
     }
+  }
+
+  const tugZones: { x0: number; x1: number }[] = [];
+  for (const l of [...lifts].sort((a, b) => a.x - b.x)) {
+    const z = tugZones[tugZones.length - 1];
+    // nới 7 ô mỗi bên: gồm cả đất đầu/cuối chặng (bục đầu cách đất 5 ô)
+    const a = l.x - 7 * TILE,
+      b = l.x + l.w + 7 * TILE;
+    if (z && a <= z.x1) z.x1 = Math.max(z.x1, b);
+    else tugZones.push({ x0: a, x1: b });
   }
 
   return {
@@ -224,6 +289,8 @@ export function parseLevel(def: LevelDef): Level {
     snakes,
     items,
     crumbles,
+    lifts,
+    tugZones,
     gateChannels: Math.max(maxCh, plates.reduce((m, p) => Math.max(m, p.ch + 1), 0)),
   };
 }

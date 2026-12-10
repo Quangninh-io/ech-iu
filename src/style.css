@@ -540,6 +540,33 @@ input.code {
   background: rgba(255, 143, 174, 0.72);
   font-size: 26px;
 }
+/* Nút NHỔ: chỉ hiện khi đang ngậm người ấy / ngậm đạn, nằm bên trái nút LƯỠI */
+#btn-spit {
+  right: calc(212px + var(--safe-r));
+  bottom: calc(16px + var(--safe-b));
+  width: 80px;
+  height: 80px;
+  background: rgba(130, 200, 255, 0.8);
+  font-size: 26px;
+  animation: spit-pop 0.25s ease-out;
+}
+@keyframes spit-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+#btn-spit.down {
+  transform: scale(0.93);
+}
+#spit-knob {
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* đang ngậm: nút LƯỠI không dùng được, làm mờ đi */
+.controls.mouth-full #btn-tongue {
+  opacity: 0.4;
+}
 #tongue-knob {
   pointer-events: none;
   display: flex;
@@ -632,7 +659,10 @@ body.show-touch .controls {
 }
 
 .toast {
-  position: absolute;
+  position: fixed;
+  z-index: 300;
+  max-width: 90vw;
+  text-align: center;
   left: 50%;
   bottom: calc(24px + var(--safe-b));
   transform: translateX(-50%);
@@ -867,6 +897,7 @@ body.show-touch .controls {
 }
 .item-pill.hide,
 .boss-bar.hide,
+#btn-spit.hide,
 #btn-skill.hide {
   display: none;
 }
@@ -947,4 +978,463 @@ body.boss-on .tip {
   aspect-ratio: auto;
   padding: 7px 0;
   font-size: 16px;
+}
+
+/* Đạn Ruồi: ăn ruồi tích đạn, bắn hạ Ong/Bướm */
+#btn-shoot {
+  right: calc(28px + var(--safe-r));
+  bottom: calc(120px + var(--safe-b));
+  width: 60px;
+  height: 60px;
+  background: rgba(255, 226, 122, 0.8);
+  font-size: 22px;
+}
+#btn-shoot span {
+  font-size: 10px;
+}
+#btn-shoot.empty {
+  opacity: 0.45;
+}
+#btn-shoot .cd {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  border-radius: 10px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  font-size: 12px;
+  font-style: normal;
+  text-align: center;
+}
+#btn-shoot .prog {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 6px;
+  border-radius: 3px;
+  border: 1.5px solid var(--ink);
+  background: linear-gradient(90deg, #8bd36f calc(var(--p, 0) * 100%), #fff calc(var(--p, 0) * 100%));
+}
+#btn-shoot.flash {
+  animation: shoot-flash 0.5s ease-out;
+}
+@keyframes shoot-flash {
+  0% { transform: scale(1.25); box-shadow: 0 0 0 8px rgba(255, 220, 90, 0.7); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 220, 90, 0); }
+}
+
+/* ---------- Nhãn Nam/Nữ trên nút chọn nhân vật ---------- */
+.skin-pick button .sex {
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 8px;
+  border: 1.5px solid var(--ink);
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.skin-pick button .sex.m {
+  background: #5a9fd4;
+}
+.skin-pick button .sex.f {
+  background: var(--pink-dark);
+}
+.skin-pick {
+  margin-top: 14px;
+}
+
+/* ---------- Gợi ý trong trận (đánh vào Giáp Điện...) ---------- */
+.tip.coach {
+  background: #fff4c2;
+  border-color: #b07a00;
+  box-shadow: 0 3px 0 #b07a00;
+  font-size: 14px;
+  max-width: min(640px, 80vw);
+  animation: coach-pop 0.35s ease-out;
+}
+@keyframes coach-pop {
+  0% {
+    transform: translateX(-50%) scale(0.85);
+  }
+  70% {
+    transform: translateX(-50%) scale(1.04);
+  }
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+/* ---------- Hướng dẫn chơi ---------- */
+.overlay.guide-overlay {
+  position: fixed;
+  z-index: 200;
+  padding: calc(8px + var(--safe-t, 0px)) calc(10px + var(--safe-r, 0px)) 8px calc(10px + var(--safe-l, 0px));
+}
+.overlay .card.guide-card {
+  width: min(760px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  text-align: left;
+}
+.g-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  flex: none;
+}
+.g-tabs button {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+}
+.g-tabs button.sel {
+  background: var(--pink);
+  color: #fff;
+}
+.g-body {
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.g-body p {
+  margin: 0 0 6px;
+}
+.g-body ul,
+.g-body ol {
+  margin: 0 0 6px;
+  padding-left: 20px;
+}
+.g-body li {
+  margin-bottom: 4px;
+}
+.g-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 6px;
+}
+.g-table th,
+.g-table td {
+  vertical-align: top;
+  background: #fff8ef;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.g-table th {
+  text-align: center;
+  background: #fff;
+}
+.g-table td[colspan] {
+  background: #ffe3ec;
+}
+.g-av {
+  width: 34px;
+  height: 30px;
+  object-fit: contain;
+}
+.g-foot {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.g-foot .btn {
+  width: auto;
+  margin: 0;
+  padding: 8px 18px;
+}
+.guide-card #g-close {
+  flex: none;
+  align-self: center;
+  width: auto;
+  min-width: 160px;
+  padding: 8px 24px;
+  margin: 0;
+}
+.corner-guide {
+  position: fixed;
+  top: calc(10px + var(--safe-t));
+  left: calc(12px + var(--safe-l, 0px));
+  font: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--ink);
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 12px;
+  box-shadow: 0 3px 0 var(--ink);
+  z-index: 5;
+}
+
+/* ---------- Mẹo lần đầu gặp (tại chỗ) ---------- */
+.tutor {
+  position: absolute;
+  left: 50%;
+  bottom: calc(10px + var(--safe-b));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(600px, 50vw);
+  background: #fff;
+  border: 3px solid #ff6f9c;
+  border-radius: 16px;
+  padding: 16px 34px 8px 14px;
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.33;
+  box-shadow: 0 4px 0 #d9577c;
+  animation: tut-in 0.35s ease-out;
+  z-index: 3;
+}
+.tutor.hide {
+  display: none;
+}
+.tut-badge {
+  position: absolute;
+  left: 12px;
+  top: -12px;
+  background: #ff6f9c;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 10px;
+  border: 2px solid var(--ink);
+  white-space: nowrap;
+}
+#tutor-x {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 0;
+  color: var(--ink);
+}
+@keyframes tut-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+}
+/* nút cần bấm: nhấp nháy viền hồng */
+.tut-pulse {
+  animation: tut-pulse 1s ease-in-out infinite;
+}
+@keyframes tut-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 111, 156, 0.9);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(255, 111, 156, 0);
+  }
+}
+#pad-move.tut-pulse {
+  border-radius: 24px;
+}
+/* bàn tay minh hoạ giữ-kéo nút LƯỠI */
+#tut-hand {
+  position: fixed;
+  z-index: 4;
+  font-size: 34px;
+  line-height: 1;
+  pointer-events: none;
+  margin: -6px 0 0 -14px;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+  animation: tut-drag 1.6s ease-in-out infinite;
+}
+#tut-hand.hide {
+  display: none;
+}
+@keyframes tut-drag {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.88);
+  }
+  60% {
+    transform: translate(var(--dx), var(--dy)) scale(0.88);
+    opacity: 1;
+  }
+  80% {
+    transform: translate(var(--dx), var(--dy)) scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(1);
+    opacity: 0;
+  }
+}
+@media (pointer: fine) {
+  .tutor {
+    max-width: min(600px, 80vw);
+  }
+}
+
+/* ---------- Cài đặt ---------- */
+.corner-group {
+  position: fixed;
+  top: calc(10px + var(--safe-t));
+  left: calc(12px + var(--safe-l, 0px));
+  display: flex;
+  gap: 8px;
+  z-index: 5;
+}
+.corner-group .corner-guide {
+  position: static;
+}
+.overlay.settings-overlay {
+  position: fixed;
+  z-index: 210;
+  padding: calc(8px + var(--safe-t, 0px)) calc(10px + var(--safe-r, 0px)) 8px calc(10px + var(--safe-l, 0px));
+}
+.overlay .card.settings-card {
+  width: min(460px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 18px 14px;
+}
+.settings-card h2 {
+  margin: 0 0 2px;
+}
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font-weight: 700;
+  min-height: 34px;
+}
+.set-row > span {
+  flex: 0 0 auto;
+  min-width: 120px;
+}
+.set-row input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--pink-dark);
+  height: 28px;
+  touch-action: none;
+}
+.set-row > b {
+  width: 44px;
+  text-align: right;
+}
+.switch {
+  margin-left: auto;
+  width: 54px;
+  height: 30px;
+  border-radius: 999px;
+  border: 3px solid var(--ink);
+  background: #e9ded0;
+  position: relative;
+  padding: 0;
+  transition: background 0.15s;
+}
+.switch i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--ink);
+  transition: transform 0.15s;
+}
+.switch.on {
+  background: var(--green);
+}
+.switch.on i {
+  transform: translateX(24px);
+}
+.seg {
+  margin-left: auto;
+  display: flex;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+  background: #fff;
+}
+.seg button {
+  font: inherit;
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  padding: 4px 10px;
+}
+.seg button.sel {
+  background: var(--green);
+}
+.set-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 4px;
+}
+.set-links {
+  flex-wrap: nowrap;
+}
+.set-links .btn {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.15;
+  padding: 7px 6px;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.set-ver {
+  margin: 2px 0 0;
+  font-size: 12px;
 }

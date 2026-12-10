@@ -19,3 +19,10 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# SDK quảng cáo Google (AdMob) dùng WorkManager + Room: R8 xoá mất lớp *_Impl do Room sinh ra
+# → app crash lúc mở ("Failed to create an instance of androidx.work.impl.WorkDatabase")
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class androidx.work.** { *; }
+-dontwarn androidx.work.**

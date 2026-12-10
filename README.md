@@ -117,3 +117,5 @@ Mỗi máy tự mô phỏng ếch của mình và gửi vị trí ~15 lần/giâ
 ### Thêm màn mới
 
 Sửa `scripts/genlevels.py` rồi chạy `python3 scripts/genlevels.py src/game/levels.ts`. Ký hiệu bản đồ ghi ở đầu `levels.ts`. Mỗi ô 32px; nhảy cao ~2,5 ô, đứng lên đầu nhau ~3 ô, nhổ lên ~4 ô, lưỡi dài ~5 ô, nhổ xa ~9 ô.
+
+Ảnh Ong/Bướm: sửa `cotruye/bee_1.svg`, `cotruye/butterfly.svg` rồi chạy `python3 scripts/splitfoes.py` (tách thành lớp thân/cánh/kim/phấn trong `src/assets/foe/`). Nhạc nền: `src/assets/music/bgm.m4a` (phát lặp, tắt cùng nút âm thanh).

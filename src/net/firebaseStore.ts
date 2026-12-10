@@ -13,6 +13,8 @@ import {
   onChildAdded,
   runTransaction,
   onDisconnect,
+  goOnline,
+  goOffline,
 } from 'firebase/database';
 import type { Store, Unsub } from './store';
 
@@ -24,6 +26,16 @@ export async function createFirebaseStore(cfg: Record<string, string>): Promise<
   const user = auth.currentUser ?? (await signInAnonymously(auth)).user;
   const db = getDatabase(app);
   const r = (p: string) => ref(db, p);
+  let offset = 0;
+  let connected = false;
+  const waiters = new Set<() => void>();
+  // Chưa vào phòng thì chưa kết nối (đỡ chiếm suất trong giới hạn 100 kết nối của gói miễn phí)
+  goOffline(db);
+  onValue(r('.info/serverTimeOffset'), (s) => (offset = Number(s.val()) || 0));
+  onValue(r('.info/connected'), (s) => {
+    connected = !!s.val();
+    if (connected) for (const w of [...waiters]) w();
+  });
 
   return {
     kind: 'firebase',
@@ -57,5 +69,24 @@ export async function createFirebaseStore(cfg: Record<string, string>): Promise<
     onConnection(cb) {
       return onValue(r('.info/connected'), (s) => cb(!!s.val()));
     },
+    connect(on, waitMs = 12000) {
+      if (!on) {
+        goOffline(db);
+        return Promise.resolve(false);
+      }
+      goOnline(db);
+      if (connected) return Promise.resolve(true);
+      return new Promise((res) => {
+        const done = (ok: boolean) => {
+          clearTimeout(t);
+          waiters.delete(w);
+          res(ok);
+        };
+        const w = () => done(true);
+        const t = setTimeout(() => done(connected), waitMs);
+        waiters.add(w);
+      });
+    },
+    serverNow: () => Date.now() + offset,
   };
 }

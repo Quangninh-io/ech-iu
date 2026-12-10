@@ -158,6 +158,8 @@ export function createLocalStore(): Store {
       queueMicrotask(() => cb(true));
       return () => {};
     },
+    connect: async () => true,
+    serverNow: () => Date.now(),
   };
   return store;
 }
