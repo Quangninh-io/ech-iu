@@ -47,7 +47,7 @@ levels.append(dict(name="Làm quen", rows=L1, signs=[
     (19, 8, "Nhảy qua nước nhé, ếch không biết bơi"),
     (28, 8, "Cao quá? Một bạn đứng yên, bạn kia nhảy lên ĐẦU rồi nhảy tiếp"),
     (36, 5, "Giữ nút LƯỠI, kéo để ngắm vào người ấy, thả ra để nuốt"),
-    (43, 5, "Bấm LƯỠI lần nữa để nhổ ra. Lè lưỡi vào bông hoa để đu qua sông"),
+    (43, 5, "Bấm nút NHỔ để nhổ người ấy ra. Lè lưỡi vào bông hoa để đu qua sông"),
     (59, 5, "Cả hai cùng vào bông sen để qua màn"),
 ]))
 
@@ -195,7 +195,7 @@ levels.append(dict(name="Mới yêu", rows=rows_of(g), bee=2, boss=dict(tier=3, 
     (32, 11, "Nhổ người ấy lên bục, đứng lên nút để bắc cầu"),
     (57, 11, "Đứng lên nút này để bắc cầu cho người ấy"),
     (60, 11, "Một bạn giữ nút, bạn kia qua cổng rồi lè lưỡi kéo người ấy qua thật nhanh"),
-    (73, 11, "Ếch Nam: lè lưỡi nuốt cầu sét rồi bấm LƯỠI nhổ ngược vào Rắn"),
+    (73, 11, "Ếch Nam: lè lưỡi nuốt cầu sét rồi bấm NHỔ để nhổ ngược vào Rắn"),
 ]))
 
 # ---------------- 6. Cãi nhau (hai tầng + Ong 2 kim + Rắn Giáp Điện) ----------------
@@ -384,9 +384,9 @@ SIGN = dict(
     lovegaps="Lá Tình Yêu cách quãng: nhảy cùng nhịp với người ấy",
     loveclimb="Leo bậc Tình Yêu: người lên trước phải chờ người sau",
     lovetunnel="Hầm gai, sàn Tình Yêu: đi sát nhau và nhảy thấp",
-    river="Sông rộng, nhảy không qua! Nuốt người ấy, nhổ sang bờ bên kia, rồi người ấy lè lưỡi kéo bạn sang",
-    riverx="Bãi gai rộng: nuốt rồi nhổ người ấy sang trước, người ấy lè lưỡi kéo bạn sang sau",
-    lifts="Bục xa quá, nhảy không tới! Nuốt người ấy rồi nhổ sang bục kế tiếp, người ấy lè lưỡi kéo bạn sang",
+    river="Sông rộng, lưỡi ngắn! Nhổ người ấy sang bờ kia, rồi bạn NHẢY sang, rơi xuống thì người ấy lè lưỡi vớt bạn",
+    riverx="Bãi gai rộng, lưỡi ngắn! Nhổ người ấy sang trước, rồi bạn NHẢY sang, rơi xuống thì người ấy lè lưỡi vớt bạn",
+    lifts="Bục xa quá, nhảy không tới! Lưỡi dài hơn: nuốt người ấy, NHỔ NGANG sang bục kế tiếp, rồi người ấy lè lưỡi nuốt bạn",
     liftclimb="Nhảy cóc: thay phiên nuốt nhau rồi nhổ sang cột / bục kế tiếp",
 )
 

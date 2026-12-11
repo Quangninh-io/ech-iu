@@ -1,7 +1,7 @@
 import greenUrl from '../assets/frog-green.svg';
-import beigeUrl from '../assets/frog-beige.svg';
+import pinkUrl from '../assets/frog-pink.svg';
 import greenOpenUrl from '../assets/frog-green-open.svg';
-import beigeOpenUrl from '../assets/frog-beige-open.svg';
+import pinkOpenUrl from '../assets/frog-pink-open.svg';
 import boyUrl from '../assets/round-boy.svg';
 import boyOpenUrl from '../assets/round-boy-open.svg';
 import girlUrl from '../assets/round-girl.svg';
@@ -92,9 +92,9 @@ export let BFLY: LayerSprite | null = null;
 export async function loadSprites() {
   const [g, b, go, bo, rb, rbo, rg, rgo] = await Promise.all([
     make(greenUrl, 54, 51, 1),
-    make(beigeUrl, 55, 53, 1),
+    make(pinkUrl, 55, 53, 1),
     make(greenOpenUrl, 57, 55, -1),
-    make(beigeOpenUrl, 57, 55, -1),
+    make(pinkOpenUrl, 57, 55, -1),
     make(boyUrl, 54, 52, 1),
     make(boyOpenUrl, 54, 52, 1),
     make(girlUrl, 54, 52, 1),
@@ -137,5 +137,5 @@ export async function loadSprites() {
   ]);
 }
 
-export const SKIN_URLS = [greenUrl, beigeUrl, boyUrl, girlUrl];
-export const SKIN_OPEN_URLS = [greenOpenUrl, beigeOpenUrl, boyOpenUrl, girlOpenUrl];
+export const SKIN_URLS = [greenUrl, pinkUrl, boyUrl, girlUrl];
+export const SKIN_OPEN_URLS = [greenOpenUrl, pinkOpenUrl, boyOpenUrl, girlOpenUrl];

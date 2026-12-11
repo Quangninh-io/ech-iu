@@ -62,8 +62,8 @@ export enum TS {
  * male: nhóm Ếch Nam (Chủ công & Phá giáp) — còn lại là nhóm Ếch Nữ (Bắn tỉa & Tạo khiên).
  */
 export const SKINS = [
-  { id: 'green', name: 'Ếch xanh', en: 'Green Frog', color: '#C5D6A7', dark: '#7FA05A', mouth: { x: 4, y: -20 }, male: true },
-  { id: 'beige', name: 'Ếch be', en: 'Beige Frog', color: '#E1D4BD', dark: '#B39E78', mouth: { x: 4, y: -20 }, male: false },
+  { id: 'green', name: 'Ếch xanh', en: 'Green Frog', color: '#5CB85C', dark: '#3E8E41', mouth: { x: 4, y: -20 }, male: true },
+  { id: 'pink', name: 'Ếch hồng', en: 'Pink Frog', color: '#FBB4CD', dark: '#E0719A', mouth: { x: 4, y: -20 }, male: false },
   { id: 'round-boy', name: 'Tròn trai', en: 'Round Boy', color: '#7F9682', dark: '#56695A', mouth: { x: 2, y: -13 }, male: true },
   { id: 'round-girl', name: 'Tròn gái', en: 'Round Girl', color: '#86AD7F', dark: '#E07FA6', mouth: { x: 2, y: -13 }, male: false },
 ];

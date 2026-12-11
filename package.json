@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "stats": "node scripts/stats.mjs"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",

@@ -24,6 +24,12 @@ export interface Store {
   connect(on: boolean, waitMs?: number): Promise<boolean>;
   /** Giờ máy chủ (ms) — đồng hồ chung để 2 máy chạy bục di chuyển khớp nhau */
   serverNow(): number;
+  /**
+   * Ghi thống kê (không chờ, lỗi thì bỏ qua): cập nhật nhiều nhánh dưới `path` cùng lúc.
+   * Khoá trong `inc` được cộng thêm 1 phía máy chủ, khoá trong `now` nhận giờ máy chủ.
+   * Bản Local không ghi gì.
+   */
+  log(path: string, val: Record<string, string | number | boolean>, inc?: string[], now?: string[]): void;
 }
 
 export function firebaseConfigFromEnv(): Record<string, string> | null {

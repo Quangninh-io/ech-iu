@@ -15,6 +15,8 @@ import {
   onDisconnect,
   goOnline,
   goOffline,
+  increment,
+  serverTimestamp,
 } from 'firebase/database';
 import type { Store, Unsub } from './store';
 
@@ -88,5 +90,11 @@ export async function createFirebaseStore(cfg: Record<string, string>): Promise<
       });
     },
     serverNow: () => Date.now() + offset,
+    log(path, val, inc = [], now = []) {
+      const u: Record<string, unknown> = { ...val };
+      for (const k of inc) u[k] = increment(1);
+      for (const k of now) u[k] = serverTimestamp();
+      update(r(path), u).catch((e) => console.warn('stats failed', e));
+    },
   };
 }

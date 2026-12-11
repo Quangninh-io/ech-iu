@@ -566,12 +566,13 @@ export function drawFrog(g: C, v: FrogView) {
 /** Mũ Noel trên đầu (toạ độ sprite: gốc ở chân, đầu hướng natural) */
 function santaHat(g: C, nat: number, skin: number, h: number) {
   const round = skin >= 2;
-  // ếch: đội lệch về phía mặt; ếch tròn: giữa đỉnh đầu
-  const cx = round ? 1.5 : nat * 3,
-    top = round ? -h + 3.2 : -h + 4.5;
+  // ếch: mắt to sát đỉnh đầu nên đội cao, ngả về sau gáy cho khỏi che mắt; ếch tròn: giữa đỉnh đầu
+  const cx = round ? 1.5 : -3,
+    top = round ? -h + 3.2 : -h - 0.4;
   g.save();
+  g.scale(nat, 1); // hình há miệng quay ngược lại: lật cả mũ để quả bông không nhảy bên
   g.translate(cx, top);
-  g.rotate(nat * (round ? 0.18 : 0.3));
+  g.rotate(round ? 0.18 : -0.2);
   g.lineJoin = 'round';
   g.fillStyle = '#E0464E';
   g.strokeStyle = OUT;

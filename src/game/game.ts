@@ -97,8 +97,8 @@ export interface GameHooks {
 }
 
 export interface HudStatus {
-  /** vật phẩm đang mang (IT) và số giây còn lại (Đom Đóm) */
-  item: number;
+  /** các vật phẩm đang mang (IT, mang được cùng lúc cả 3 loại) và số giây còn lại của Đom Đóm */
+  items: number[];
   itemT: number;
   /** Ếch Nữ: 0 không có khiên, 1 sẵn sàng, 2 đang bật, 3 đang hồi */
   skill: number;
@@ -171,11 +171,14 @@ class LocalFrog {
   invT = 0;
   /** Mê Muội: đảo phím trái/phải */
   dizzyT = 0;
-  item = IT.None;
+  /** túi vật phẩm: bit (1 << IT) — mang được nhiều loại cùng lúc */
+  items = 0;
   itemT = 0;
   /** đang nổi nhờ Bong Bóng Khí */
   floatT = 0;
   floatY = 0;
+  /** rơi xuống sông rộng: chới với chờ người ấy lè lưỡi vớt (không tự nhảy lên được) */
+  rescueFloat = false;
   /** Khiên Bông Sen (Ếch Nữ) */
   shieldT = 0;
   shieldCd = 0;
@@ -189,9 +192,14 @@ class LocalFrog {
   flyProg = 0;
 }
 
-/** Vùng bục: lưỡi ngắn (px, như nhau cho Nam/Nữ). Bục cách nhau 160px, nhảy được ~110-130px:
- *  người này nhảy sang, người kia đứng mép bục lè lưỡi đúng lúc mới đớp được */
-const TUG_TONGUE = 105;
+/** Sông rộng: lưỡi đớp NGƯỜI ẤY ngắn (px, như nhau cho Nam/Nữ), không với tới người ấy đứng ở bờ bên kia (cách ~216px).
+ *  Sông rộng 192px, nhảy được ~110-130px: người này nhảy sang, rơi xuống chới với, người kia đứng mép bờ lè lưỡi vớt.
+ *  Chỉ giới hạn lúc đớp người ấy: bám hoa, đánh địch, ăn vật phẩm vẫn dùng lưỡi dài như thường. */
+const TUG_TONGUE = 125;
+/** Rơi xuống nước / gai (ở bất kỳ đâu) thì chới với bấy nhiêu giây chờ người ấy lè lưỡi vớt rồi mới chết */
+const RESCUE_GRACE = 1.3;
+/** Vùng bục: lưỡi dài gấp rưỡi để với tới người ấy đứng ở bục bên cạnh */
+const LIFT_REACH = 1.5;
 /** sau khi nuốt, phải đặt tay bấm lại sau bấy nhiêu ms mới nhổ */
 const SPIT_LOCK_MS = 350;
 
@@ -321,9 +329,14 @@ export class Game {
   }
   /** Lưỡi Tơ Tầm Xa của Ếch Nữ dài hơn */
   private tongueMax() {
-    // vùng bục: lưỡi dài gấp rưỡi để với tới người ấy ở bục bên cạnh (vẫn phải chờ bục ngang tầm)
-    if (this.tugMode()) return TUG_TONGUE;
-    return this.isMale ? TONGUE.max : TONGUE.max * SKILL.femaleReach;
+    const base = this.isMale ? TONGUE.max : TONGUE.max * SKILL.femaleReach;
+    // vùng bục: lưỡi dài gấp rưỡi để với tới người ấy ở bục bên cạnh
+    return this.tugKind() === 'lift' ? base * LIFT_REACH : base;
+  }
+
+  /** Tầm lưỡi đớp được người ấy: ở sông rộng thì ngắn (bám hoa / đánh địch vẫn theo tongueMax) */
+  private partnerReach() {
+    return this.tugKind() === 'river' ? Math.min(TUG_TONGUE, this.tongueMax()) : this.tongueMax();
   }
 
   // ===================== Vùng bục: bắt buộc nuốt rồi nhổ nhau sang bục kế tiếp =====================
@@ -335,12 +348,30 @@ export class Game {
     return this.lv.tugZones.findIndex((z) => x >= z.x0 && x <= z.x1);
   }
 
-  /** mình hoặc người ấy đang trong vùng bục → không đứng lên đầu nhau; nhổ người ấy = bay thẳng sang chỗ đứng kế tiếp */
+  /** mình hoặc người ấy đang trong vùng nhảy cóc → nhổ người ấy = bay thẳng sang chỗ đứng kế tiếp */
   private tugMode() {
-    if (!this.lv.tugZones.length) return false;
-    if (this.zoneAt(this.centerOf(this.f).x) >= 0) return true;
+    return this.tugKind() !== null;
+  }
+
+  /**
+   * Kiểu vùng đang ở: 'lift' (bục: lưỡi dài, đớp được người ấy đang đứng),
+   * 'river' (sông rộng: lưỡi ngắn, chỉ đớp được người ấy lúc đang nhảy), null (ngoài vùng).
+   * Bục ưu tiên hơn sông khi hai vùng sát nhau.
+   */
+  private tugKind(): 'lift' | 'river' | null {
+    const lv = this.lv;
+    if (!lv.tugZones.length) return null;
     const rv = this.remote.view;
-    return !!rv && this.zoneAt(this.centerOf(rv).x) >= 0;
+    const xs = [this.centerOf(this.f).x];
+    if (rv) xs.push(this.centerOf(rv).x);
+    if (!xs.some((x) => this.zoneAt(x) >= 0)) return null;
+    if (xs.some((x) => lv.lifts.some((l) => x >= l.x - 5.5 * TILE && x <= l.x + l.w + 5.5 * TILE))) return 'lift';
+    if (xs.some((x) => lv.rivers.some((r) => x >= r.x0 - 3.5 * TILE && x <= r.x1 + 3.5 * TILE))) return 'river';
+    // mép vùng: theo bục / sông gần nhất
+    const x = xs[0];
+    const dl = Math.min(Infinity, ...lv.lifts.map((l) => Math.abs(l.x + l.w / 2 - x)));
+    const dr = Math.min(Infinity, ...lv.rivers.map((r) => Math.abs((r.x0 + r.x1) / 2 - x)));
+    return dl <= dr ? 'lift' : 'river';
   }
 
   private buildTugSpots() {
@@ -380,6 +411,18 @@ export class Game {
    * (đất / đỉnh cột / bục di chuyển — tính cả bục sẽ ở đâu lúc người ấy tới). null: không có chỗ kế tiếp → nhổ thường.
    */
   private tugLanding(dir: number, px: number, py: number) {
+    const next = this.tugNext(dir);
+    if (!next) return null;
+    const tx = (next.x0 + next.x1) / 2 - W / 2;
+    const dist = Math.hypot(tx - px, next.y - H - py);
+    const T = r1(Math.min(0.95, Math.max(0.45, 0.38 + dist / 900)) * 100) / 100;
+    const lift = next.lift >= 0 ? this.lv.lifts[next.lift] : null;
+    const ty = (lift ? liftY(lift, this.liftClock + T) : next.y) - H - 1;
+    return { vx: (tx - px) / T, vy: (ty - py) / T - 0.5 * PHYS.gravity * T, T, tx: r1(tx), ty: next.y, li: next.lift };
+  }
+
+  /** Chỗ đứng kế tiếp theo hướng dir (trong vùng nhảy cóc mình đang đứng), null nếu không có */
+  private tugNext(dir: number) {
     const f = this.f;
     const me = this.centerOf(f);
     const zi = this.zoneAt(me.x);
@@ -396,14 +439,18 @@ export class Game {
         }
       });
     }
-    const next = spots[cur + dir];
-    if (!next) return null;
-    const tx = (next.x0 + next.x1) / 2 - W / 2;
-    const dist = Math.hypot(tx - px, next.y - H - py);
-    const T = r1(Math.min(0.95, Math.max(0.45, 0.38 + dist / 900)) * 100) / 100;
-    const lift = next.lift >= 0 ? this.lv.lifts[next.lift] : null;
-    const ty = (lift ? liftY(lift, this.liftClock + T) : next.y) - H - 1;
-    return { vx: (tx - px) / T, vy: (ty - py) / T - 0.5 * PHYS.gravity * T, T, tx: r1(tx), ty: next.y, li: next.lift };
+    return spots[cur + dir] ?? null;
+  }
+
+  /** Hướng nhổ trái/phải theo hướng ngắm (ngắm thẳng đứng thì theo hướng mặt) */
+  private tugDir(a: number) {
+    const c = Math.cos(a);
+    return c > 0.15 ? 1 : c < -0.15 ? -1 : this.f.facing;
+  }
+
+  /** Có chỗ đứng kế tiếp để nhổ người ấy sang không (có thì chỉ nhổ ngang, người ấy bay đáp đúng chỗ) */
+  private tugSpitOn(a: number) {
+    return this.tugMode() && !!this.tugNext(this.tugDir(a));
   }
 
   load(levelIndex: number, seq: number) {
@@ -776,7 +823,7 @@ export class Game {
 
   private partnerSolid() {
     const rv = this.remote.view;
-    return !!rv && rv.st === FS.Normal && !this.f.holding && this.f.t.st !== TS.Reel && !this.spitPredict && !this.tugMode();
+    return !!rv && rv.st === FS.Normal && !this.f.holding && this.f.t.st !== TS.Reel && !this.spitPredict;
   }
 
   private moveX(dt: number, f: LocalFrog = this.f) {
@@ -997,16 +1044,12 @@ export class Game {
   private canGrabPartner() {
     const rv = this.remote.view;
     if (!rv || rv.st !== FS.Normal || this.spitPredict || this.f.st !== FS.Normal) return false;
-    // vùng bục: chỉ đớp được lúc người ấy đang NHẢY (đứng trên bục thì lưỡi đi xuyên qua)
-    if (this.tugMode() && rv.g) return false;
     return true;
   }
 
-  /** Vùng bục chỉ nhổ ngang: hướng trái/phải theo hướng ngắm (ngắm thẳng đứng thì theo hướng mặt) */
+  /** Vùng nhảy cóc chỉ nhổ ngang khi có chỗ đứng kế tiếp */
   private tugSpitAngle(a: number) {
-    const c = Math.cos(a);
-    const dir = c > 0.15 ? 1 : c < -0.15 ? -1 : this.f.facing;
-    return dir > 0 ? 0 : Math.PI;
+    return this.tugDir(a) > 0 ? 0 : Math.PI;
   }
 
   private stepLocal(dt: number, jump: boolean) {
@@ -1235,7 +1278,7 @@ export class Game {
           t.len += total / n;
           const px = m.x + dx * t.len,
             py = m.y + dy * t.len;
-          if (rv && this.canGrabPartner()) {
+          if (rv && this.canGrabPartner() && t.len <= this.partnerReach()) {
             const c = this.centerOf(rv);
             if (Math.hypot(px - c.x, py - c.y) < TONGUE.grabRadius) {
               t.st = TS.Reel;
@@ -1246,6 +1289,10 @@ export class Game {
               break;
             }
           }
+          // lưỡi quét qua ruồi là đớp luôn, lưỡi vẫn bay tiếp (không cản bám hoa / đớp người ấy phía sau)
+          this.lv.flies.forEach((fl, fi) => {
+            if (!fl.taken && Math.hypot(px - fl.x, py - fl.y) < 14) this.takeFly(fi);
+          });
           const hook = this.lv.hooks.find((h, hi) => hi !== f.skipHook && Math.hypot(px - h.x, py - h.y) < TONGUE.hookRadius);
           if (!hook && this.tongueTouch(px, py)) {
             t.st = TS.Back;
@@ -1312,8 +1359,7 @@ export class Game {
     const m = this.mouth();
     const cone = explicit ? 0.35 : 1.2;
     let best: { a: number; score: number; target: number } | null = null;
-    const reach = this.tongueMax();
-    const consider = (x: number, y: number, bonus: number, target: number) => {
+    const consider = (x: number, y: number, bonus: number, target: number, reach = this.tongueMax()) => {
       const d = Math.hypot(x - m.x, y - m.y);
       if (d > reach + 6 || d < 4) return;
       const a = Math.atan2(y - m.y, x - m.x);
@@ -1331,7 +1377,7 @@ export class Game {
     const rv = this.remote.view;
     if (rv && this.canGrabPartner()) {
       const c = this.centerOf(rv);
-      consider(c.x, c.y, 10, -1);
+      consider(c.x, c.y, 10, -1, this.partnerReach());
     }
     const t = this.f.t;
     this.lv.hooks.forEach((h, i) => {
@@ -1340,7 +1386,9 @@ export class Game {
     });
     // kẻ địch và vật phẩm (-2: không khoá theo)
     for (const p of this.foeTargets()) consider(p.x, p.y, p.bonus, -2);
-    if (this.f.item === IT.None) for (const it of this.lv.items) if (it.gone <= 0) consider(it.x, it.y, 2, -2);
+    for (const it of this.lv.items) if (it.gone <= 0 && !this.hasItem(it.kind)) consider(it.x, it.y, 2, -2);
+    // ruồi: ưu tiên thấp nhất (người ấy / hoa / địch gần hướng ngắm vẫn được chọn trước)
+    for (const fl of this.lv.flies) if (!fl.taken) consider(fl.x, fl.y, -4, -2);
     const b = best as { a: number; target: number } | null;
     return b ? { a: b.a, target: b.target < -1 ? null : b.target } : { a: base, target: null };
   }
@@ -1408,7 +1456,8 @@ export class Game {
 
   private spit(a: number) {
     const f = this.f;
-    if (this.tugMode()) a = this.tugSpitAngle(a);
+    const tugOn = this.tugSpitOn(a);
+    if (tugOn) a = this.tugSpitAngle(a);
     const m = this.mouth();
     let px = m.x - W / 2 + Math.cos(a) * 8,
       py = m.y - H / 2 + Math.sin(a) * 8;
@@ -1419,9 +1468,8 @@ export class Game {
     }
     let vx = Math.cos(a) * TONGUE.spit,
       vy = Math.sin(a) * TONGUE.spit;
-    // vùng bục: nhổ người ấy bay thẳng sang chỗ đứng kế tiếp theo hướng ngắm
-    const dir = Math.cos(a) > 0.15 ? 1 : Math.cos(a) < -0.15 ? -1 : f.facing;
-    const tug = this.tugMode() ? this.tugLanding(dir, r1(px), r1(py)) : null;
+    // vùng nhảy cóc: nhổ người ấy bay thẳng sang chỗ đứng kế tiếp theo hướng ngắm
+    const tug = tugOn ? this.tugLanding(this.tugDir(a), r1(px), r1(py)) : null;
     if (tug) {
       vx = tug.vx;
       vy = tug.vy;
@@ -1497,8 +1545,9 @@ export class Game {
     const c = this.centerOf(f);
     f.st = FS.Dead;
     f.deadT = 0.9;
-    f.item = IT.None;
+    f.items = 0;
     f.itemT = f.floatT = f.dizzyT = f.shieldT = 0;
+    f.rescueFloat = false;
     f.ammo = -1;
     f.spitFly = false;
     if (this.phase === 'play') this.hooks.onDie();
@@ -1535,6 +1584,7 @@ export class Game {
     f.holding = false;
     f.t = { st: TS.Idle, ang: 0, len: 0, hx: 0, hy: 0, cd: 0, stuckT: 0, heavy: false };
     f.floatT = 0;
+    f.rescueFloat = false;
     f.ammo = -1;
     f.spitFly = false;
     f.dizzyT = 0;
@@ -1571,7 +1621,12 @@ export class Game {
         const k = lv.tiles[ty * lv.w + tx];
         const px = tx * TILE,
           py = ty * TILE;
-        if (k === T.SpikeUp && hit(px + 3, py + 14, TILE - 6, TILE - 14)) return void this.hurt('spike');
+        if (k === T.SpikeUp && hit(px + 3, py + 14, TILE - 6, TILE - 14)) {
+          if (f.invT > 0) continue;
+          // có Khiên / Bọ Cánh Cứng thì đỡ như thường; không thì chới với trên gai chờ người ấy vớt
+          if (this.canBlockHit()) return void this.hurt('spike');
+          return this.startRescue(py + 10 - H);
+        }
         if (k === T.SpikeDown && hit(px + 3, py, TILE - 6, 24)) return void this.hurt('spike');
       }
     // nước: kiểm tra điểm gần chân
@@ -1580,11 +1635,14 @@ export class Game {
     if (cx >= 0 && cx < lv.w && cy >= 0 && cy < lv.h && lv.tiles[cy * lv.w + cx] === T.Water) {
       const above = cy > 0 ? lv.tiles[(cy - 1) * lv.w + cx] : 0;
       if (above === T.Water || f.y + H - 8 > cy * TILE + 8) {
-        if (f.item === IT.Bubble) return this.startFloat(cx, cy);
+        if (this.hasItem(IT.Bubble)) return this.startFloat(cx, cy);
+        // không có Bong Bóng: chới với trên mặt nước chờ người ấy vớt
+        let top = cy;
+        while (top > 0 && lv.tiles[(top - 1) * lv.w + cx] === T.Water) top--;
         for (let i = 0; i < 10; i++)
           this.particles.push({
             x: f.x + W / 2,
-            y: cy * TILE + 8,
+            y: top * TILE + 8,
             vx: (Math.random() - 0.5) * 160,
             vy: -Math.random() * 220,
             life: 0.6,
@@ -1594,7 +1652,7 @@ export class Game {
             size: 2.5,
             g: 700,
           });
-        return this.die();
+        return this.startRescue(top * TILE + 12 - H);
       }
     }
   }
@@ -1604,13 +1662,7 @@ export class Game {
     if (f.st !== FS.Normal) return;
     const c = this.centerOf(f);
     this.lv.flies.forEach((fl, i) => {
-      if (fl.taken || Math.hypot(fl.x - c.x, fl.y - c.y) > 19) return;
-      fl.taken = true;
-      this.room.sendEvent({ k: 'fly', s: this.seq, i });
-      audio.play('fly');
-      this.sparks(fl.x, fl.y);
-      this.updateFliesHud();
-      this.gainFly();
+      if (!fl.taken && Math.hypot(fl.x - c.x, fl.y - c.y) <= 19) this.takeFly(i);
     });
     this.lv.items.forEach((it, i) => {
       if (it.gone <= 0 && Math.hypot(it.x - c.x, it.y - c.y) < 20) this.takeItem(i);
@@ -1624,6 +1676,18 @@ export class Game {
         this.hearts(cp.x + 9, cp.y - 24, 4);
       }
     });
+  }
+
+  /** Ăn ruồi (chạm vào hoặc lè lưỡi đớp) */
+  private takeFly(i: number) {
+    const fl = this.lv.flies[i];
+    if (!fl || fl.taken) return;
+    fl.taken = true;
+    this.room.sendEvent({ k: 'fly', s: this.seq, i });
+    audio.play('fly');
+    this.sparks(fl.x, fl.y);
+    this.updateFliesHud();
+    this.gainFly();
   }
 
   /** Mỗi `fliesPerShot` con ruồi tự ăn được 1 viên Đạn Ruồi */
@@ -1707,6 +1771,9 @@ export class Game {
         f.t.len = 0;
         f.st = FS.Pulled;
         f.pulledT = 0;
+        // đang chới với dưới sông: được vớt
+        f.floatT = 0;
+        f.rescueFloat = false;
         f.onPartner = false;
         f.vx = f.vy = 0;
         audio.play('tongue');
@@ -1721,6 +1788,7 @@ export class Game {
         f.t.len = 0;
         f.hangHold = false;
         f.floatT = 0;
+        f.rescueFloat = false;
         f.vx = (e.tx - f.x) / T;
         f.vy = (e.ty - f.y) / T - 0.5 * PHYS.gravity * T;
         f.tugT = T + 0.3;
@@ -1851,10 +1919,10 @@ export class Game {
       f.dizzyT -= dt;
       if (f.dizzyT <= 0) this.dirty = true;
     }
-    if (f.item === IT.Firefly) {
+    if (this.hasItem(IT.Firefly)) {
       f.itemT -= dt;
       if (f.itemT <= 0) {
-        f.item = IT.None;
+        this.dropItem(IT.Firefly);
         this.dirty = true;
       }
     }
@@ -1898,7 +1966,7 @@ export class Game {
     const lv = this.lv;
     let top = cy;
     while (top > 0 && lv.tiles[(top - 1) * lv.w + cx] === T.Water) top--;
-    f.item = IT.None;
+    this.dropItem(IT.Bubble);
     f.floatT = SKILL.floatTime;
     f.floatY = top * TILE + 12 - H;
     f.y = f.floatY;
@@ -1910,16 +1978,43 @@ export class Game {
     this.dirty = true;
   }
 
+  /** Đòn này có bị Khiên (mình / người ấy đứng cạnh) hay Bọ Cánh Cứng đỡ không */
+  private canBlockHit() {
+    const rv = this.remote.view;
+    return (
+      this.f.shieldT > 0 ||
+      this.hasItem(IT.Beetle) ||
+      (!!rv?.sh && rv.sh !== this.usedShield && this.nearPartner(SKILL.shieldRadius))
+    );
+  }
+
+  /** Rơi xuống nước / gai → chới với RESCUE_GRACE giây, chỉ người ấy lè lưỡi vớt lên được, quá giờ là chết */
+  private startRescue(y: number) {
+    const f = this.f;
+    f.floatT = RESCUE_GRACE;
+    f.floatY = y;
+    f.y = y;
+    f.vx *= 0.2;
+    f.vy = 0;
+    f.rescueFloat = true;
+    f.t.st = f.t.st === TS.Hang || f.t.st === TS.Pull ? TS.Back : f.t.st;
+    audio.play('pop');
+    haptic('medium');
+    this.dust(f.x + W / 2, y + H - 4, 5);
+    this.dirty = true;
+  }
+
   private stepFloat(dt: number, move: number, jump: boolean) {
     const f = this.f;
     f.floatT -= dt;
     f.vy = 0;
-    f.y = f.floatY + Math.sin(this.time * 4) * 1.5;
-    f.vx = approach(f.vx, move * 70, 600 * dt);
+    // chới với: lắc mạnh hơn, gần như không bơi được
+    f.y = f.floatY + Math.sin(this.time * (f.rescueFloat ? 11 : 4)) * (f.rescueFloat ? 2.5 : 1.5);
+    f.vx = approach(f.vx, move * (f.rescueFloat ? 20 : 70), 600 * dt);
     if (move) f.facing = move;
     this.moveX(dt);
     f.grounded = false;
-    if (jump) {
+    if (jump && !f.rescueFloat) {
       f.floatT = 0;
       f.vy = -PHYS.jump * 0.95;
       f.canCut = true;
@@ -1931,13 +2026,14 @@ export class Game {
       f.floatT = 0;
       this.die();
     }
+    if (f.floatT <= 0) f.rescueFloat = false;
   }
 
   /** Bị đánh: Đom Đóm / Khiên / Bọ Cánh Cứng đỡ được thì không mất mạng. Trả về true nếu chết */
   private hurt(kind: 'spike' | 'sting' | 'zap'): boolean {
     const f = this.f;
     if (f.st !== FS.Normal || f.invT > 0) return false;
-    if (kind === 'zap' && f.item === IT.Firefly) return false;
+    if (kind === 'zap' && this.hasItem(IT.Firefly)) return false;
     const c = this.centerOf(f);
     if (f.shieldT > 0) {
       f.shieldT = 0;
@@ -1952,8 +2048,8 @@ export class Game {
       this.blockFx(c.x, c.y);
       return false;
     }
-    if (f.item === IT.Beetle) {
-      f.item = IT.None;
+    if (this.hasItem(IT.Beetle)) {
+      this.dropItem(IT.Beetle);
       f.invT = 1;
       f.vy = -380;
       f.grounded = false;
@@ -2013,7 +2109,7 @@ export class Game {
         }
         continue;
       }
-      if (f.invT > 0 || (isZap(s.ty) && f.item === IT.Firefly)) continue;
+      if (f.invT > 0 || (isZap(s.ty) && this.hasItem(IT.Firefly))) continue;
       this.hurt(isZap(s.ty) ? 'zap' : 'sting');
       if (f.st !== FS.Normal) return;
     }
@@ -2036,7 +2132,7 @@ export class Game {
         haptic('heavy');
         this.dirty = true;
       } else if (f.invT <= 0) {
-        const died = f.item === IT.Firefly ? false : this.hurt('zap');
+        const died = this.hasItem(IT.Firefly) ? false : this.hurt('zap');
         if (!died) {
           f.vx = away * 260;
           f.vy = -320;
@@ -2078,10 +2174,9 @@ export class Game {
         return true;
       }
     }
-    if (f.item === IT.None)
-      for (let i = 0; i < this.lv.items.length; i++) {
+    for (let i = 0; i < this.lv.items.length; i++) {
         const it = this.lv.items[i];
-        if (it.gone <= 0 && Math.hypot(px - it.x, py - it.y) < 14) {
+        if (it.gone <= 0 && !this.hasItem(it.kind) && Math.hypot(px - it.x, py - it.y) < 14) {
           this.takeItem(i);
           return true;
         }
@@ -2156,13 +2251,22 @@ export class Game {
     this.dirty = true;
   }
 
+  private hasItem(k: IT) {
+    return (this.f.items & (1 << k)) !== 0;
+  }
+
+  private dropItem(k: IT) {
+    this.f.items &= ~(1 << k);
+    if (k === IT.Firefly) this.f.itemT = 0;
+  }
+
   private takeItem(i: number) {
     const f = this.f;
     const it = this.lv.items[i];
-    if (!it || it.gone > 0 || f.item !== IT.None) return;
+    if (!it || it.gone > 0 || this.hasItem(it.kind)) return;
     it.gone = SKILL.itemRespawn;
-    f.item = it.kind;
-    f.itemT = it.kind === IT.Firefly ? SKILL.fireflyTime : 0;
+    f.items |= 1 << it.kind;
+    if (it.kind === IT.Firefly) f.itemT = SKILL.fireflyTime;
     this.room.sendEvent({ k: 'item', s: this.seq, i });
     audio.play('item');
     haptic('light');
@@ -2221,6 +2325,8 @@ export class Game {
     for (const p of lv.plates) out.push({ id: 'plate', x: p.x, y: p.y, ch: p.ch });
     for (const it of lv.items) out.push({ id: `item${it.kind}` as TutId, x: it.x, y: it.y });
     for (const l of lv.lifts) out.push({ id: 'lift', x: l.x + l.w / 2, y: l.y0 });
+    // sông / bãi gai rộng (xem parseLevel): một bạn nhảy sang, bạn kia lè lưỡi liên tục đớp lấy
+    for (const r of lv.rivers) out.push({ id: 'river', x: r.x0, y: r.y });
     // đầu mỗi dãy ván sập / gai trần / Cầu Tình Yêu / Cổng Đôi
     const runs: [T, TutId][] = [
       [T.Crumble, 'crumble'],
@@ -2237,22 +2343,6 @@ export class Game {
           if (left || (k === T.Twin && up)) continue;
           out.push({ id, x: x * TILE + TILE / 2, y: y * TILE + TILE / 2 });
         }
-    // sông / bãi gai rộng ≥ 6 ô không có gì bắc qua: bắt buộc nuốt → nhổ sang → kéo lưỡi sang
-    for (let y = 1; y < lv.h; y++) {
-      let run = 0;
-      for (let x = 0; x <= lv.w; x++) {
-        const k = x < lv.w ? lv.tiles[y * lv.w + x] : -1;
-        let bare = (k === T.Water || k === T.SpikeUp) && lv.tiles[(y - 1) * lv.w + x] === T.Empty;
-        for (let dy = 1; bare && dy <= 5 && y - dy >= 0; dy++) if (lv.tiles[(y - dy) * lv.w + x] !== T.Empty) bare = false;
-        if (bare && lv.hooks.some((h) => Math.abs(h.x - (x * TILE + 16)) < 2 * TILE)) bare = false;
-        if (bare && lv.lifts.some((l) => x * TILE >= l.x - TILE && x * TILE < l.x + l.w + TILE)) bare = false;
-        if (bare) run++;
-        else {
-          if (run >= 6) out.push({ id: 'river', x: (x - run) * TILE, y: (y - 1) * TILE });
-          run = 0;
-        }
-      }
-    }
     out.sort((a, b) => a.x - b.x);
     this.tutSpots = out;
     const sp = lv.spawns[this.room.slot] ?? lv.spawns[0];
@@ -2286,9 +2376,10 @@ export class Game {
         };
       case 'river':
         return {
-          text: touch
-            ? L('🌊 Rộng quá, một mình nhảy không qua! ① Lè lưỡi vào người ấy để NUỐT. ② Giữ nút NHỔ 💨, KÉO về phía bờ bên kia rồi thả để NHỔ người ấy sang. ③ Người ấy lè lưỡi TRÚNG bạn → bạn bị KÉO bay sang, bấm NHẢY để ra khỏi miệng.', "🌊 Too wide to jump alone! ① Lick your partner to SWALLOW them. ② Hold SPIT 💨, DRAG toward the far side and release to SPIT them across. ③ They lick YOU → you get PULLED across; press JUMP to get out of their mouth.")
-            : L('🌊 Rộng quá, một mình nhảy không qua! ① Lè lưỡi vào người ấy để NUỐT. ② Giữ chuột trỏ sang bờ bên kia rồi thả để NHỔ người ấy sang. ③ Người ấy lè lưỡi TRÚNG bạn → bạn bị KÉO bay sang, bấm Space để ra khỏi miệng.', "🌊 Too wide to jump alone! ① Lick your partner to SWALLOW them. ② Hold the mouse toward the far side and release to SPIT them across. ③ They lick YOU → you get PULLED across; press Space to get out of their mouth."),
+          text: L(
+            `🌊 Sông rộng, một mình nhảy không qua! Ở đây lưỡi đớp người ấy NGẮN (bám hoa vẫn dài). ① Nuốt người ấy rồi bấm ${spitBtn} nhổ ngang → người ấy bay sang bờ bên kia. ② Bạn lấy đà NHẢY về phía người ấy: rơi xuống sông sẽ CHỚI VỚI một lúc. ③ Người ấy đứng mép bờ LÈ LƯỠI LIÊN TỤC để vớt bạn lên!`,
+            `🌊 Too wide to jump alone! Tongues are SHORT for grabbing each other here (flowers are fine). ① Swallow your partner and press ${spitBtnEn} to spit sideways → they fly to the far bank. ② Run and JUMP toward them: you'll STRUGGLE in the water for a moment. ③ They stand at the edge and KEEP LICKING to fish you out!`,
+          ),
           btn: 'tongue',
         };
       case 'hook':
@@ -2323,8 +2414,8 @@ export class Game {
       case 'lift':
         return {
           text: L(
-            '🛗 Bục xa quá, một mình nhảy không tới! Ở đây lưỡi NGẮN và chỉ đớp được người ấy lúc đang NHẢY. ① Một bạn NHẢY về phía bạn kia. ② Bạn kia đứng mép bục LÈ LƯỠI LIÊN TỤC: trúng lúc người ấy bay tới là nuốt được (trượt là rơi!). ③ NHỔ NGANG người ấy sang bục kế tiếp, rồi đổi vai.',
-            "🛗 Too far to jump alone! Here tongues are SHORT and only catch a partner who is JUMPING. ① One of you JUMPS toward the other. ② The other stands at the edge and KEEPS LICKING: hit them mid-air to swallow them (miss and they fall!). ③ SPIT them SIDEWAYS onto the next platform, then swap roles.",
+            '🛗 Bục xa quá, một mình nhảy không tới! Ở đây lưỡi DÀI hơn. ① Lè lưỡi vào người ấy để NUỐT. ② NHỔ NGANG về phía trước → người ấy bay đáp đúng lên bục kế tiếp. ③ Người ấy lè lưỡi với sang NUỐT bạn rồi nhổ bạn sang bục tiếp theo. Cứ thế nhảy cóc!',
+            '🛗 Too far to jump alone! Tongues are LONGER here. ① Lick your partner to SWALLOW them. ② SPIT SIDEWAYS forward → they land right on the next platform. ③ They reach over, SWALLOW you and spit you onto the one after. Leapfrog on!',
           ),
           btn: 'tongue',
         };
@@ -2445,7 +2536,7 @@ export class Game {
         } else if (sp.id === 'twin') {
           done = () => this.twinT > 0 || passed(sp.x)();
         } else if (sp.id.startsWith('item')) {
-          done = () => this.f.item !== IT.None || passed(sp.x)();
+          done = () => this.f.items !== 0 || passed(sp.x)();
         } else if (sp.id === 'lift') {
           done = () => this.tugCount > 0 || passed(sp.x)();
         }
@@ -2673,12 +2764,13 @@ export class Game {
     const f = this.f;
     let b = 0;
     if (f.dizzyT > 0) b |= 1;
-    if (f.item === IT.Firefly) b |= 2;
-    if (f.item === IT.Beetle) b |= 4;
+    if (this.hasItem(IT.Firefly)) b |= 2;
+    if (this.hasItem(IT.Beetle)) b |= 4;
     if (f.floatT > 0) b |= 8;
     if (this.isMale && this.input.aiming && this.input.holding >= SKILL.heavyHold && !f.holding && f.ammo < 0) b |= 16;
     if (f.ammo >= 0) b |= 32;
-    if (f.item === IT.Bubble) b |= 64;
+    if (this.hasItem(IT.Bubble)) b |= 64;
+    if (f.floatT > 0 && f.rescueFloat) b |= 128;
     return b;
   }
 
@@ -2688,8 +2780,8 @@ export class Game {
     const me = this.centerOf(f.st === FS.Eaten && this.remote.view ? this.remote.view : f);
     const nearBoss = !!k && me.x > k.ax0 - 8 * TILE && me.x < k.ax1 + 2 * TILE;
     const st: HudStatus = {
-      item: f.item,
-      itemT: f.item === IT.Firefly ? Math.ceil(f.itemT) : 0,
+      items: [IT.Beetle, IT.Bubble, IT.Firefly].filter((k) => this.hasItem(k)),
+      itemT: this.hasItem(IT.Firefly) ? Math.ceil(f.itemT) : 0,
       skill: this.isMale ? 0 : f.shieldT > 0 ? 2 : f.shieldCd > 0 ? 3 : 1,
       cd: f.shieldCd > 0 ? Math.ceil(f.shieldCd) : 0,
       dizzy: f.dizzyT > 0,
@@ -3123,7 +3215,10 @@ export class Game {
     const fat = f.holding || f.ammo >= 0 ? 1 : 0;
     const cx = f.x + W / 2,
       cy = f.y + H / 2;
-    if (f.floatT > 0) F.drawFloatBubble(g, cx, cy, f.floatT, this.time);
+    if (f.floatT > 0) {
+      if (f.rescueFloat) F.drawRescue(g, cx, cy, f.floatT / RESCUE_GRACE, this.time);
+      else F.drawFloatBubble(g, cx, cy, f.floatT, this.time);
+    }
     const view: D.FrogView = {
       x: f.x + W / 2,
       y: f.y + H - walk,
@@ -3163,8 +3258,9 @@ export class Game {
     if (fx & 2) F.drawZapGuard(g, cx, cy, this.time);
     if (shieldT > 0) F.drawShield(g, cx, cy, shieldT, this.time);
     if (fx & 1) F.drawDizzy(g, cx, top - (skin >= 2 ? 4 : 2), this.time);
-    const badge = fx & 4 ? IT.Beetle : fx & 64 ? IT.Bubble : fx & 2 ? IT.Firefly : IT.None;
-    if (badge) F.drawItem(g, cx + 15, top - 4, badge, this.time, this.theme, 0.55);
+    // các vật phẩm người ấy đang mang: xếp chồng bên cạnh đầu
+    const badges = [fx & 4 ? IT.Beetle : 0, fx & 64 ? IT.Bubble : 0, fx & 2 ? IT.Firefly : 0].filter(Boolean) as IT[];
+    badges.forEach((b, i) => F.drawItem(g, cx + 15, top - 4 - i * 10, b, this.time, this.theme, 0.55));
     if (fx & 32) {
       g.fillStyle = '#FFE45C';
       g.strokeStyle = '#3A2618';
@@ -3195,7 +3291,8 @@ export class Game {
     if (visible) {
       const rfx = rv.fx ?? 0;
       const fat = rv.h || f.st === FS.Eaten || rfx & 32 ? 1 : 0;
-      if (rfx & 8 && !sp) F.drawFloatBubble(g, x + W / 2, y + H / 2, 3, this.time);
+      if (rfx & 128 && !sp) F.drawRescue(g, x + W / 2, y + H / 2, -1, this.time);
+      else if (rfx & 8 && !sp) F.drawFloatBubble(g, x + W / 2, y + H / 2, 3, this.time);
       D.drawFrog(g, {
         x: x + W / 2,
         y: y + H,
@@ -3264,7 +3361,7 @@ export class Game {
       D.drawAim(g, m.x, m.y, this.assistFoe(base, ang !== null), false, 0, 300);
     } else if (f.holding) {
       const sa = ang ?? this.defaultSpitAngle();
-      D.drawAim(g, m.x, m.y, this.tugMode() ? this.tugSpitAngle(sa) : sa, true, PHYS.gravity);
+      D.drawAim(g, m.x, m.y, this.tugSpitOn(sa) ? this.tugSpitAngle(sa) : sa, true, PHYS.gravity);
     } else {
       const base = ang ?? (f.facing > 0 ? 0 : Math.PI);
       D.drawAim(g, m.x, m.y, this.assist(base, ang !== null), false, 0, this.tongueMax());

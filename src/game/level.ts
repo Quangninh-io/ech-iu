@@ -107,8 +107,13 @@ export interface Level {
   crumbles: number[];
   lifts: Lift[];
   /**
-   * Vùng bục (cụm bục di chuyển, nới thêm 7 ô mỗi bên): không nuốt được nhau, không đứng lên đầu nhau,
-   * chỉ được lè lưỡi KÉO người ấy bay sang chỗ mình.
+   * Sông / bãi gai rộng ≥ 6 ô không có gì bắc qua (px, mép trái / phải mặt nước):
+   * lưỡi NGẮN, chỉ đớp được người ấy lúc đang nhảy → một bạn nhảy sang, bạn kia lè lưỡi liên tục đớp lấy.
+   */
+  rivers: { x0: number; x1: number; y: number }[];
+  /**
+   * Vùng nhảy cóc (cụm bục di chuyển nới 7 ô mỗi bên, sông rộng nới 4 ô mỗi bên):
+   * nhổ người ấy là bay thẳng sang chỗ đứng kế tiếp.
    */
   tugZones: { x0: number; x1: number }[];
 }
@@ -255,12 +260,39 @@ export function parseLevel(def: LevelDef): Level {
     }
   }
 
+  // sông / bãi gai rộng ≥ 6 ô: mặt nước / gai trống phía trên (không lá sen, cầu, ván… trong 8 ô; trần đá cao
+  // hơn 5 ô thì được), không có hoa để đu, không có bục
+  const rivers: { x0: number; x1: number; y: number }[] = [];
+  for (let y = 1; y < h; y++) {
+    let run = 0;
+    for (let x = 0; x <= w; x++) {
+      const k = x < w ? tiles[y * w + x] : -1;
+      let bare = k === T.Water || k === T.SpikeUp;
+      for (let dy = 1; bare && dy <= 8 && y - dy >= 0; dy++) {
+        const above = tiles[(y - dy) * w + x];
+        if (above === T.Empty) continue;
+        if (dy <= 5 || (above !== T.Solid && above !== T.SpikeDown)) bare = false;
+        break;
+      }
+      if (bare && hooks.some((hk) => Math.abs(hk.x - (x * TILE + 16)) < 2 * TILE)) bare = false;
+      if (bare && lifts.some((l) => x * TILE >= l.x - TILE && x * TILE < l.x + l.w + TILE)) bare = false;
+      if (bare) run++;
+      else {
+        if (run >= 6) rivers.push({ x0: (x - run) * TILE, x1: x * TILE, y: (y - 1) * TILE });
+        run = 0;
+      }
+    }
+  }
+
   const tugZones: { x0: number; x1: number }[] = [];
-  for (const l of [...lifts].sort((a, b) => a.x - b.x)) {
+  const spans = [
+    // bục: nới 7 ô mỗi bên, gồm cả đất đầu/cuối chặng (bục đầu cách đất 5 ô)
+    ...lifts.map((l) => [l.x - 7 * TILE, l.x + l.w + 7 * TILE]),
+    // sông: nới 4 ô mỗi bên (bờ 3 ô)
+    ...rivers.map((r) => [r.x0 - 4 * TILE, r.x1 + 4 * TILE]),
+  ].sort((p, q) => p[0] - q[0]);
+  for (const [a, b] of spans) {
     const z = tugZones[tugZones.length - 1];
-    // nới 7 ô mỗi bên: gồm cả đất đầu/cuối chặng (bục đầu cách đất 5 ô)
-    const a = l.x - 7 * TILE,
-      b = l.x + l.w + 7 * TILE;
     if (z && a <= z.x1) z.x1 = Math.max(z.x1, b);
     else tugZones.push({ x0: a, x1: b });
   }
@@ -290,6 +322,7 @@ export function parseLevel(def: LevelDef): Level {
     items,
     crumbles,
     lifts,
+    rivers,
     tugZones,
     gateChannels: Math.max(maxCh, plates.reduce((m, p) => Math.max(m, p.ch + 1), 0)),
   };

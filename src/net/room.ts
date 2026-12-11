@@ -43,7 +43,7 @@ export interface NetState {
   g: number; // chạm đất
   op?: number; // đang đứng trên đầu người ấy
   ox?: number; // lệch ngang so với ếch người ấy (khi op)
-  fx?: number; // hiệu ứng (bit): 1 mê muội, 2 đom đóm, 4 bọ cánh cứng, 8 đang nổi bong bóng, 16 gồng lưỡi đủ lực, 32 ngậm đạn, 64 có bong bóng
+  fx?: number; // hiệu ứng (bit): 1 mê muội, 2 đom đóm, 4 bọ cánh cứng, 8 đang nổi bong bóng, 16 gồng lưỡi đủ lực, 32 ngậm đạn, 64 có bong bóng, 128 rơi xuống nước / gai đang chới với chờ vớt
   sh?: number; // mã Khiên Bông Sen đang bật
   ol?: number; // đang đứng trên bục di chuyển số mấy
   s: number; // seq màn
@@ -299,7 +299,7 @@ export class Room {
   /**
    * Mỗi người tự chọn nhân vật của mình; nhân vật người kia đang dùng thì không chọn được.
    * Phòng luôn 1 Nam 1 Nữ (cần đủ Lưỡi Đạn Nặng + Khiên mới phá được Giáp Điện): chọn trùng giới
-   * với người ấy thì người ấy tự đổi sang bản khác giới cùng kiểu (0↔1 Ếch xanh/be, 2↔3 Tròn trai/gái).
+   * với người ấy thì người ấy tự đổi sang bản khác giới cùng kiểu (0↔1 Ếch xanh/hồng, 2↔3 Tròn trai/gái).
    */
   async setSkin(skin: number) {
     const res = await this.store.transaction(`${this.base}/meta/skins`, (cur) => {

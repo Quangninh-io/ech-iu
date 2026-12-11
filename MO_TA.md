@@ -26,19 +26,19 @@ Các hành động của ếch:
 
 Những thứ khác trong màn:
 
-- **Nguy hiểm:** gai dưới đất, gai trên trần, nước (ếch không biết bơi). Chạm vào là mất một mạng.
+- **Nguy hiểm:** gai dưới đất, gai trên trần, nước (ếch không biết bơi). Chạm gai trần là mất một mạng. **Rơi xuống nước hoặc gai dưới đất** thì ếch **chới với 1,3 giây** (vòng đỏ + 🆘 trên đầu, không tự nhảy lên được): người ấy lè lưỡi trúng là vớt lên, quá giờ mới mất mạng. Có Khiên / Bọ Cánh Cứng thì gai bị đỡ như thường; có Bong Bóng Khí thì nổi trên nước và tự nhảy lên được.
 - **Ván gỗ sập:** đứng lên 0,45 giây là rơi, 3 giây sau mọc lại.
 - **Hàng rào điện:** chặn đường tới khi hạ được Rắn Điện.
 - **Mạng chung:** hai người dùng chung **5 mạng** mỗi màn. Hết mạng thì thua, chủ phòng chọn chơi lại.
 - **Điểm hồi sinh:** khi chết, ếch quay về điểm hồi sinh gần nhất.
-- **Ruồi:** ăn để lấy điểm. Bộ đếm ruồi hiện trên màn hình và ở cuối màn.
+- **Ruồi:** ăn để lấy điểm: chạm vào hoặc **lè lưỡi đớp** (lưỡi quét qua ruồi là ăn luôn, vẫn bay tiếp tới hoa / người ấy phía sau). Bộ đếm ruồi hiện trên màn hình và ở cuối màn.
 - **Biển gợi ý:** đặt dọc đường, hướng dẫn cách vượt từng chướng ngại.
 - **Biểu cảm:** gửi ❤️ 😘 😆 😤 🆘 cho người ấy ngay trong lúc chơi.
 
 ## 10 màn chơi (10 giai đoạn của tình yêu)
 
 Cốt truyện đầy đủ ở `cotruye/`. Từ màn 2 có Tiểu Tam (Ong hoặc Bướm); từ màn 3, cuối màn có phòng Rắn Điện, bị hàng rào điện chặn đường tới khi hạ được Rắn. Mỗi màn có thêm một chuỗi chặng thử thách (lá sen trên nước, bãi gai, tường cao, đu hoa qua hồ, ván sập, trần gai) có điểm hồi sinh xen giữa, càng về sau càng dài. **Từ màn 1, mỗi màn có chặng bắt buộc nuốt / nhổ / kéo lưỡi** (một mình không qua được):
-- *Sông rộng 6 ô* (từ màn 3 có cả *bãi gai rộng 6 ô*), không lá sen / hoa: chạy hết tốc nhảy chỉ được ~110 px, cần 155 px. Cách qua: ① nuốt người ấy, ② nhổ người ấy sang bờ bên kia, ③ người ấy lè lưỡi trúng mình → mình bị kéo bay sang (vào miệng), bấm NHẢY để ra. Lưỡi Ếch Nam vừa đủ với qua (đứng sát mép).
+- *Sông rộng 6 ô* (từ màn 3 có cả *bãi gai rộng 6 ô*), không lá sen / hoa: chạy hết tốc nhảy chỉ được ~110–130 px, sông rộng 192 px. Ở sông (nới 4 ô mỗi bên) **lưỡi đớp người ấy ngắn** (125 px, như nhau cho Nam/Nữ), không với tới người ấy đứng ở bờ bên kia; còn bám hoa, đánh địch, ăn vật phẩm thì lưỡi vẫn dài như thường (nên hoa ngay cạnh sông vẫn bám được). Cách qua: ① nuốt người ấy rồi **nhổ ngang** → người ấy bay đáp đúng bờ bên kia (như vùng bục); ② bạn còn lại lấy đà **nhảy về phía** người ấy; rơi xuống nước / gai thì **chới với 1,3 giây** (như mọi chỗ khác, không bơi, không nhảy lên được); ③ người ấy đứng mép bờ **lè lưỡi liên tục** để vớt lên, quá giờ là mất mạng. Có Bong Bóng Khí thì nổi như thường (nhảy lên được). Ở sông nuốt được người ấy đang đứng.
 - *Tường 4 ô*: đứng lên đầu nhau chỉ với tới ~124 px (cần 128) → phải nhổ người ấy lên, rồi người ấy kéo mình lên.
 - Số chặng: màn 1–2: 1 sông + 1 tường 4 ô; màn 3–5: 2 sông/bãi gai + tường 4 ô; màn 6–10: thêm 1–3 sông/bãi gai mỗi màn. Có mẹo "lần đầu gặp" riêng cho sông rộng.
 
@@ -52,7 +52,7 @@ Từ màn 5 có chướng ngại **bắt hai bạn phải đi cùng nhau**, khó
 - Mỗi máy tự tính theo vị trí hai ếch; đạn của kẻ địch bay xuyên qua hai loại ô này để hai máy luôn khớp nhau.
 
 **Vùng bục — bắt buộc nuốt rồi nhổ nhau "nhảy cóc"** (màn 5+): ván gỗ rộng 2 ô chạy lên xuống trên ray chấm, đứng được từ trên, nhảy xuyên từ dưới (không kẹp chết). Bục / cột đá cách nhau **5 ô, xa hơn tầm nhảy**, nên một mình không qua được. Trong vùng bục (cụm bục nới thêm 7 ô mỗi bên, gồm cả đất đầu và cuối chặng):
-- **Không đứng lên đầu nhau được.** Muốn qua phải **nuốt người ấy rồi nhổ**.
+- Vẫn đứng lên đầu nhau được (cả trên bục đang chạy), nhưng nhảy từ đầu nhau cũng khó tới bục kế tiếp: cách chắc ăn là **nuốt người ấy rồi nhổ**.
 - **Đang ngậm người ấy mà nhổ = bay sang chỗ đứng kế tiếp** theo hướng ngắm (phải / trái): người ấy bay theo đường parabol tính sẵn, đáp đúng chỗ đứng kế tiếp (tính trước vị trí bục lúc đáp), giữa chừng không điều khiển được. Người ấy lại lè lưỡi nuốt mình (bị kéo bay sang bục người ấy) rồi nhổ mình sang chỗ sau: thay phiên tới hết vùng. Không còn chỗ kế tiếp theo hướng đó thì nhổ thường.
 - Lưỡi trong vùng dài gấp rưỡi (Nam ~7,7 ô, Nữ ~10 ô), nhưng hai bục cạnh nhau chạy ngược nhịp, nên phải chờ **ngang tầm** mới nuốt được; từ bục thấp lưỡi có thể bị cột đá chắn.
 - Kiểu chặng: *Bục lên xuống* (dãy bục trên nước hoặc gai, dao động 3 ô) và *Cột đá + bục* (bục chở từ sát gai lên ngang đỉnh cột cao 6 ô, xen kẽ cột / bục, luôn kết thúc bằng bục).
@@ -94,7 +94,7 @@ Final Boss (mạnh hơn: hồi chiêu nhanh hơn, tia điện nhanh hơn): pha 1
 | --- | --- | --- | --- |
 | Ếch Nam (Ếch xanh, Tròn trai) | Lưỡi Đạn Nặng | Giữ LƯỠI ≥ 0,7 giây rồi thả (có vòng cam báo đủ lực) | 2 sát thương, phá Giáp Điện |
 | Ếch Nam | Nuốt & Phản Đòn | Lè lưỡi trúng kim Ong / cầu sét để ngậm, bấm LƯỠI nhổ ngược | Rắn: 1 sát thương + choáng 2 giây; Ong/Bướm: choáng 3 giây |
-| Ếch Nữ (Ếch be, Tròn gái) | Lưỡi Tơ Tầm Xa | Lè lưỡi bình thường | Lưỡi dài hơn 30%, thu nhanh hơn; trúng Rắn làm Rắn tụ điện chậm lại 1,5 giây |
+| Ếch Nữ (Ếch hồng, Tròn gái) | Lưỡi Tơ Tầm Xa | Lè lưỡi bình thường | Lưỡi dài hơn 30%, thu nhanh hơn; trúng Rắn làm Rắn tụ điện chậm lại 1,5 giây |
 | Ếch Nữ | Khiên Bông Sen | Nút KHIÊN (máy tính: E), hồi 8 giây | 2 giây chặn 1 đòn cho mình và người ấy đứng sát cạnh; giải Mê Muội |
 | Cả hai | Combo Đạn Tình Yêu | Ếch Nữ bật Khiên → Ếch Nam nuốt rồi nhổ thẳng vào Rắn | 3 sát thương, cắt ngang chiêu Rắn, không mất mạng. Khiên đứng yên khi đang ở trong miệng |
 
@@ -102,7 +102,7 @@ Final Boss (mạnh hơn: hồi chiêu nhanh hơn, tia điện nhanh hơn): pha 1
 
 ## Vật phẩm phòng vệ
 
-Ăn bằng cách chạm vào hoặc lè lưỡi. Mỗi ếch mang tối đa 1 vật phẩm (hiện ở góc trên). Vật phẩm mọc lại sau 10 giây. Chết là mất vật phẩm đang mang.
+Ăn bằng cách chạm vào hoặc lè lưỡi. Mỗi ếch mang được cùng lúc cả 3 loại (mỗi loại 1 cái, hiện ở góc trên; đang có loại nào thì không nhặt thêm loại đó). Vật phẩm mọc lại sau 10 giây. Chết là mất vật phẩm đang mang.
 
 | Vật phẩm | Tác dụng |
 | --- | --- |
@@ -125,7 +125,7 @@ Giao diện Giáng sinh: kim Ong thành kẹo gậy, phấn Bướm thành bông
 1. **Trang chủ**: nhập tên, chọn **Tạo phòng mới** hoặc nhập **mã phòng 4 ký tự** để vào.
 2. **Sảnh chờ**:
    - Hiện mã phòng và nút **Gửi link cho người ấy**. Link mở bản web, nên người chưa cài app vẫn vào được.
-   - Mỗi người chọn một trong **4 nhân vật**: Ếch xanh, Ếch be (Nữ), Tròn trai, Tròn gái (Nữ). Hai người không chọn trùng nhau được. Phòng luôn **1 Nam + 1 Nữ** (cần đủ Lưỡi Đạn Nặng và Khiên mới phá được Giáp Điện): chọn nhân vật trùng giới với người ấy thì nhân vật của người ấy tự đổi sang bản khác giới cùng kiểu (Ếch xanh ↔ Ếch be, Tròn trai ↔ Tròn gái), hai bên đều được báo. Nút chọn nhân vật có nhãn Nam/Nữ.
+   - Mỗi người chọn một trong **4 nhân vật**: Ếch xanh, Ếch hồng (Nữ), Tròn trai, Tròn gái (Nữ). Hai người không chọn trùng nhau được. Phòng luôn **1 Nam + 1 Nữ** (cần đủ Lưỡi Đạn Nặng và Khiên mới phá được Giáp Điện): chọn nhân vật trùng giới với người ấy thì nhân vật của người ấy tự đổi sang bản khác giới cùng kiểu (Ếch xanh ↔ Ếch hồng, Tròn trai ↔ Tròn gái), hai bên đều được báo. Nút chọn nhân vật có nhãn Nam/Nữ.
    - Chủ phòng chọn **màn chơi** và **giao diện**: Thường 🌿 hoặc Giáng sinh 🎄.
    - Chủ phòng bấm **Bắt đầu** khi đã đủ 2 người.
 3. **Đang chơi**:

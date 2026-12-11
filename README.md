@@ -86,6 +86,12 @@ npx firebase-tools deploy             # deploy database.rules.json + thư mục 
 
 Sau khi deploy, gửi link cho người ấy. Trên điện thoại có thể chọn **Thêm vào màn hình chính** để mở như app toàn màn hình.
 
+### Thống kê người chơi
+
+Mỗi máy tự ghi vào nhánh `stats/` của Realtime Database (`src/net/stats.ts`): mỗi người chơi (uid ẩn danh) có nền tảng, phiên bản, lần đầu / gần nhất, màn cao nhất đã vào / đã qua; mỗi màn có số lượt vào / qua / hết mạng; và danh sách ai chơi mỗi ngày. App chỉ được ghi phần của mình, không ai đọc được (luật trong `database.rules.json`, nhớ deploy `--only database`).
+
+Xem báo cáo (cần `firebase login`): `npm run stats`. Hoặc xem dữ liệu thô ở Firebase Console → Realtime Database → `stats`.
+
 ## Cấu trúc
 
 ```

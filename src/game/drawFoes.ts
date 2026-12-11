@@ -806,3 +806,29 @@ export function drawFloatBubble(g: C, cx: number, cy: number, left: number, time
   g.fill();
   g.restore();
 }
+
+/**
+ * Rơi xuống nước / gai, đang chới với chờ người ấy vớt: vòng đỏ nhấp nháy + 🆘 trên đầu.
+ * left: phần thời gian còn lại 0..1 (vẽ vòng đếm ngược), < 0 thì không vẽ (ếch người ấy).
+ */
+export function drawRescue(g: C, cx: number, cy: number, left: number, time: number) {
+  const pulse = 0.5 + 0.5 * Math.sin(time * 14);
+  g.save();
+  g.strokeStyle = `rgba(232,72,85,${0.45 + pulse * 0.45})`;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(cx, cy, 19 + pulse * 2, 0, TAU);
+  g.stroke();
+  if (left >= 0) {
+    g.strokeStyle = '#FFD84A';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(cx, cy, 23, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0, Math.min(1, left)));
+    g.stroke();
+  }
+  g.font = '15px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('🆘', cx, cy - 32 - pulse * 2);
+  g.restore();
+}

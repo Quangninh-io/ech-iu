@@ -154,6 +154,7 @@ export function createLocalStore(): Store {
     cancelOnDisconnect(path) {
       disconnectWrites.delete(path);
     },
+    log() {},
     onConnection(cb) {
       queueMicrotask(() => cb(true));
       return () => {};
