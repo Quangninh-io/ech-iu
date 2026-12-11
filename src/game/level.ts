@@ -108,7 +108,7 @@ export interface Level {
   lifts: Lift[];
   /**
    * Sông / bãi gai rộng ≥ 6 ô không có gì bắc qua (px, mép trái / phải mặt nước):
-   * lưỡi NGẮN, chỉ đớp được người ấy lúc đang nhảy → một bạn nhảy sang, bạn kia lè lưỡi liên tục đớp lấy.
+   * nhổ người ấy sang bờ kia, rồi người ấy lè lưỡi kéo bạn qua (không với tới thì bạn nhảy ra gần hơn).
    */
   rivers: { x0: number; x1: number; y: number }[];
   /**

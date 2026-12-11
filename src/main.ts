@@ -408,7 +408,7 @@ function startGame(r: Room, m: Meta, names: [string, string]) {
   </div>
   <div class="boss-bar hide" id="boss-bar"><div class="bname" id="boss-name"></div><div class="bar"><div id="boss-fill"></div></div></div>
   <div class="tip hide" id="tip"></div>
-  <div class="tutor hide" id="tutor"><b class="tut-badge">💡 ${L('Lần đầu gặp', 'First time')}</b><span id="tutor-text"></span><button id="tutor-x" aria-label="${L('Đã hiểu', 'Got it')}">✕</button></div>
+  <div class="tutor hide" id="tutor"><b class="tut-badge">💡 ${L('Lần đầu gặp', 'First time')}</b><i class="tut-sample hide" id="tutor-sample"></i><span id="tutor-text"></span><button id="tutor-x" aria-label="${L('Đã hiểu', 'Got it')}">✕</button></div>
   <div class="emote-bar hide" id="emotes">
     ${['❤️', '😘', '😆', '😤', '🆘'].map((e) => `<button class="icon-btn" data-e="${e}">${e}</button>`).join('')}
   </div>
@@ -465,7 +465,7 @@ function startGame(r: Room, m: Meta, names: [string, string]) {
     tipEl.classList.toggle('hide', !t);
     tipEl.classList.toggle('belly', !!bellyText);
     tipEl.classList.toggle('coach', !bellyText && !!coachText);
-    if (t) tipEl.textContent = t;
+    if (t) tipEl.innerHTML = formatHintHtml(t);
   };
   game = new Game(
     canvas,
@@ -482,7 +482,12 @@ function startGame(r: Room, m: Meta, names: [string, string]) {
       },
       tutor: (t) => {
         tutorOn = t;
-        if (t) $('#tutor-text').textContent = t.text;
+        if (t) $('#tutor-text').innerHTML = formatHintHtml(t.text);
+        // nút tròn mẫu bên trái: đúng màu, đúng hình với nút phải bấm trên màn hình
+        const b = t?.btn ? HINT_BTN[t.btn] : null;
+        const smp = $('#tutor-sample');
+        smp.className = b ? `tut-sample ${b.cls}` : 'tut-sample hide';
+        smp.textContent = b ? b.icon : '';
         applyTutorButtons();
         showTip();
       },
@@ -609,7 +614,10 @@ function renderStatus(s: HudStatus) {
     document.body.classList.toggle('boss-on', !!s.boss);
     if (s.boss) {
       bar.classList.toggle('armor', s.boss.armor);
-      $('#boss-name').textContent = `⚡ ${s.boss.big ? L('Rắn Điện 3 Đầu', 'Three-Headed Volt Snake') : L('Rắn Điện', 'Volt Snake')} ${s.boss.hp}/${s.boss.max}${s.boss.armor ? ' 🛡' : ''}`;
+      const b = s.boss;
+      const bname =
+        b.heads === 5 ? L('Rắn Điện 5 Đầu', 'Five-Headed Volt Snake') : b.heads === 3 ? L('Rắn Điện 3 Đầu', 'Three-Headed Volt Snake') : L('Rắn Điện', 'Volt Snake');
+      $('#boss-name').textContent = `⚡ ${bname}${b.count > 1 ? ` ×${b.left}` : ''} ${s.boss.hp}/${s.boss.max}${s.boss.armor ? ' 🛡' : ''}`;
       $('#boss-fill').style.width = `${(100 * s.boss.hp) / s.boss.max}%`;
     }
   }
@@ -832,37 +840,71 @@ function showSettings(onLang?: () => void) {
   el.onclick = (e) => e.target === el && el.remove();
 }
 
+// ======================= Nút mẫu trong câu gợi ý =======================
+/** Nút mẫu: màu, hình, tên giống nút thật trong game; key = phím trên máy tính */
+const HINT_BTN = {
+  move: { cls: 'k-move', icon: '◀▶', vi: '', en: '', key: '← →' },
+  jump: { cls: 'k-jump', icon: '⤒', vi: 'NHẢY', en: 'JUMP', key: 'Space' },
+  tongue: { cls: 'k-tongue', icon: '👅', vi: 'LƯỠI', en: 'TONGUE', key: '🖱' },
+  spit: { cls: 'k-spit', icon: '💨', vi: 'NHỔ', en: 'SPIT', key: '🖱' },
+  skill: { cls: 'k-skill', icon: '🪷', vi: 'KHIÊN', en: 'SHIELD', key: 'E' },
+  shoot: { cls: 'k-shoot', icon: '🪰', vi: 'BẮN', en: 'SHOOT', key: 'F' },
+} as const;
+const TOKENS: Record<string, keyof typeof HINT_BTN> = { MOVE: 'move', JUMP: 'jump', TONGUE: 'tongue', SPIT: 'spit', SHIELD: 'skill', SHOOT: 'shoot' };
+
+const touchUi = () => isNative || matchMedia('(pointer: coarse)').matches;
+
+const hintChip = (id: keyof typeof HINT_BTN) => {
+  const b = HINT_BTN[id];
+  const key = touchUi() ? '' : `<small>${b.key}</small>`;
+  // máy tính: nút đi chỉ cần ghi phím
+  const face = id === 'move' && key ? '' : b.icon;
+  return `<span class="kbtn ${b.cls}">${[face, L(b.vi, b.en), key].filter(Boolean).join(' ')}</span>`;
+};
+/** Đổi [JUMP], [TONGUE]... trong câu gợi ý thành nút mẫu có màu */
+const tokensToChips = (html: string) => html.replace(/\[(MOVE|JUMP|TONGUE|SPIT|SHIELD|SHOOT)\]/g, (_, k: string) => hintChip(TOKENS[k]));
+const formatHintHtml = (text: string) => tokensToChips(text.replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+
 // ======================= Hướng dẫn chơi =======================
 const guideTabs = (): { icon: string; title: string; body: string }[] => {
-  const touch = isNative || matchMedia('(pointer: coarse)').matches;
+  const touch = touchUi();
   const boy = `<img class="g-av" src="${SKIN_URLS[0]}" alt=""><img class="g-av" src="${SKIN_URLS[2]}" alt="">`;
   const girl = `<img class="g-av" src="${SKIN_URLS[1]}" alt=""><img class="g-av" src="${SKIN_URLS[3]}" alt="">`;
-  return [
+  /** thanh 6 nút mẫu: hình nút + công dụng */
+  const demo = (
+    [
+      ['move', L('Trái / phải', 'Left / right')],
+      ['jump', L('Giữ lâu: nhảy cao', 'Hold: jump higher')],
+      ['tongue', L('Giữ, kéo ngắm, thả', 'Hold, aim, release')],
+      ['spit', L('Nhổ người ấy / đạn', 'Spit partner / shot')],
+      ['skill', L('Ếch Nữ: chặn 1 đòn', 'Girl: blocks 1 hit')],
+      ['shoot', L('2 ruồi = 1 viên', '2 flies = 1 bullet')],
+    ] as const
+  )
+    .map(([id, use]) => {
+      const b = HINT_BTN[id];
+      const name = L(b.vi, b.en) || L('ĐI', 'MOVE');
+      return `<div><i class="tut-sample still ${b.cls}">${b.icon}</i><b>${name}${touch ? '' : ` <small>(${b.key})</small>`}</b><span>${use}</span></div>`;
+    })
+    .join('');
+  const tabs = [
     {
       icon: '🎮',
       title: L('Điều khiển', 'Controls'),
       body: L(
-        `<p>🎯 <b>Mục tiêu:</b> cả hai ếch cùng vào <b>bông sen</b> ở cuối màn. Hai bạn dùng chung 5 mạng.</p>
+        `<p>🎯 Cả hai cùng vào <b>bông sen</b> cuối màn. Chung 5 mạng.</p>
+        <div class="g-demo-bar">${demo}</div>
         <ul>
-          <li>◀ ▶ đi · <b>NHẢY</b>: giữ lâu nhảy cao, chạm nhanh nhảy thấp (khi trần có gai).</li>
-          ${touch
-            ? `<li>👅 <b>Chạm nhanh nút LƯỠI</b>: lè lưỡi thẳng về phía trước, lưỡi tự hút vào mục tiêu gần đó.</li>
-          <li>👅 <b>Ngắm lưỡi:</b> đặt ngón tay lên nút LƯỠI, <b>giữ rồi kéo</b> ngón tay về hướng muốn bắn (như cần gạt: kéo lên = bắn lên, kéo chéo = bắn chéo), có vạch ngắm hiện ra. <b>Thả tay</b> là lưỡi bay đi.</li>`
-            : `<li>👅 <b>Giữ chuột trái</b> để ngắm (lưỡi bay về phía con trỏ), thả ra để bắn. Phím <b>J</b>: lè lưỡi thẳng phía trước.</li>`}
-          <li>Lưỡi trúng <b>người ấy</b> = nuốt vào miệng; ${touch ? 'nút <b>NHỔ 💨</b> hiện ra cạnh nút LƯỠI: bấm (hoặc giữ kéo ngắm) để' : 'bấm lưỡi lần nữa để'} <b>nhổ</b> người ấy đi xa / lên cao. Người trong miệng bấm NHẢY để thoát.</li>
-          <li>Lưỡi trúng <b>bông hoa</b> = treo người đu qua; bấm NHẢY để buông.</li>
-          <li>🪰 Ruồi: chạm vào hoặc <b>lè lưỡi đớp</b>. <b>BẮN</b>${touch ? '' : ' (phím F)'}: cứ ăn 2 ruồi được 1 viên Đạn Ruồi, tự ngắm và hạ gục Ong/Bướm.</li>
+          <li>[TONGUE] trúng <b>người ấy</b> = nuốt, rồi [SPIT] để nhổ đi xa / lên cao. Trong miệng: [JUMP] để thoát.</li>
+          <li>[TONGUE] trúng <b>bông hoa</b> = đu qua, [JUMP] để buông.</li>
+          <li>Chạm nhanh [JUMP] = nhảy thấp (trần gai). Chạm nhanh [TONGUE] = lè thẳng, tự hút mục tiêu gần.</li>
         </ul>`,
-        `<p>🎯 <b>Goal:</b> both frogs reach the <b>lotus</b> at the end. You share 5 lives.</p>
+        `<p>🎯 Both reach the <b>lotus</b> at the end. You share 5 lives.</p>
+        <div class="g-demo-bar">${demo}</div>
         <ul>
-          <li>◀ ▶ move · <b>JUMP</b>: hold for a high jump, tap for a low one (under ceiling spikes).</li>
-          ${touch
-            ? `<li>👅 <b>Tap TONGUE</b>: tongue shoots straight ahead and snaps to a nearby target.</li>
-          <li>👅 <b>Aiming:</b> put your finger on TONGUE, <b>hold and drag</b> toward where you want it to go (like a joystick: drag up = shoot up, diagonal = diagonal); an aim line appears. <b>Release</b> to shoot.</li>`
-            : `<li>👅 <b>Hold the left mouse button</b> to aim (toward the cursor), release to shoot. <b>J</b>: straight ahead.</li>`}
-          <li>Tongue hits <b>your partner</b> = swallow them; ${touch ? 'a <b>SPIT 💨</b> button appears next to TONGUE: press it (or hold-drag to aim) to' : 'use the tongue again to'} <b>spit</b> them far / high. The one inside presses JUMP to get out.</li>
-          <li>Tongue hits a <b>flower</b> = swing on it; JUMP to let go.</li>
-          <li>🪰 Flies: touch them or <b>lick them</b>. <b>SHOOT</b>${touch ? '' : ' (F key)'}: every 2 flies = 1 Fly Bullet that auto-aims and knocks out Bees/Butterflies.</li>
+          <li>[TONGUE] on <b>your partner</b> = swallow, then [SPIT] them far / high. Inside a mouth: [JUMP] to get out.</li>
+          <li>[TONGUE] on a <b>flower</b> = swing, [JUMP] to let go.</li>
+          <li>Tap [JUMP] = low hop (spiky ceilings). Tap [TONGUE] = straight ahead, snaps to a near target.</li>
         </ul>`,
       ),
     },
@@ -870,23 +912,21 @@ const guideTabs = (): { icon: string; title: string; body: string }[] => {
       icon: '🐸',
       title: L('Nam & Nữ', 'Boy & Girl'),
       body: L(
-        `<p>Mỗi phòng luôn có <b>1 Ếch Nam + 1 Ếch Nữ</b>, mỗi bên một bộ kỹ năng riêng và cần nhau để thắng Rắn.</p>
-        <table class="g-table">
-          <tr><th>${boy}<br>💪 Ếch Nam<br><small>Ếch xanh · Tròn trai</small></th><th>${girl}<br>🪷 Ếch Nữ<br><small>Ếch hồng · Tròn gái</small></th></tr>
-          <tr><td><b>Lưỡi Đạn Nặng:</b> giữ nút LƯỠI tới khi quanh ếch hiện <b>vòng cam đầy</b> (0,7 giây) rồi thả → 2 sát thương, <b>phá Giáp Điện</b>.</td>
-              <td><b>Lưỡi dài hơn 30%</b>, thu về nhanh: với tới hoa, ruồi, Rắn từ xa hơn. Trúng Rắn làm Rắn tụ điện chậm lại 1,5 giây.</td></tr>
-          <tr><td><b>Nuốt đạn:</b> lè lưỡi trúng <b>kim Ong</b> hoặc <b>cầu sét</b> của Rắn để ngậm, rồi nhổ ngược vào kẻ địch (xem tab Nuốt kim).</td>
-              <td><b>Khiên Bông Sen 🪷</b> (nút KHIÊN${touch ? '' : ' / phím E'}): 2 giây chặn 1 đòn cho mình và người ấy đứng sát bên; chữa Mê Muội. Hồi 8 giây.</td></tr>
-          <tr><td colspan="2">💞 <b>Combo Đạn Tình Yêu:</b> Ếch Nữ bật Khiên → Ếch Nam nuốt Ếch Nữ → nhổ thẳng vào Rắn = <b>3 sát thương</b>, xuyên giáp, không mất mạng.</td></tr>
+        `<table class="g-table">
+          <tr><th>${boy}<br>💪 Ếch Nam<br><small>Ếch xanh · Cà chua trai</small></th><th>${girl}<br>🪷 Ếch Nữ<br><small>Ếch hồng · Cà chua gái</small></th></tr>
+          <tr><td><b>Lưỡi Đạn Nặng:</b> giữ [TONGUE] tới khi <b>vòng cam đầy</b> rồi thả → 2 sát thương, phá Giáp Điện.</td>
+              <td><b>Lưỡi dài hơn 30%</b>, trúng Rắn làm Rắn chậm lại 1,5 giây.</td></tr>
+          <tr><td><b>Nuốt đạn:</b> [TONGUE] trúng kim Ong / cầu sét, rồi [SPIT] trả lại.</td>
+              <td>[SHIELD] 2 giây chặn 1 đòn cho cả hai, giải Mê Muội. Hồi 8 giây.</td></tr>
+          <tr><td colspan="2">💞 <b>Đạn Tình Yêu:</b> Nữ bật [SHIELD] → Nam nuốt Nữ → [SPIT] vào Rắn = <b>3 sát thương</b>, xuyên giáp.</td></tr>
         </table>`,
-        `<p>Every room has <b>1 Boy frog + 1 Girl frog</b>. Each has their own skills, and you need both to beat the Snake.</p>
-        <table class="g-table">
-          <tr><th>${boy}<br>💪 Boy<br><small>Green Frog · Round Boy</small></th><th>${girl}<br>🪷 Girl<br><small>Pink Frog · Round Girl</small></th></tr>
-          <tr><td><b>Heavy Tongue:</b> hold TONGUE until a <b>full orange ring</b> shows around the frog (0.7s), then release → 2 damage, <b>breaks Electric Armor</b>.</td>
-              <td><b>30% longer tongue</b>, retracts faster: reaches flowers, flies and the Snake from further away. Hitting the Snake slows its charge for 1.5s.</td></tr>
-          <tr><td><b>Swallow shots:</b> lick a <b>bee needle</b> or the Snake's <b>electric ball</b> to hold it, then spit it back (see the Swallow tab).</td>
-              <td><b>Lotus Shield 🪷</b> (SHIELD button${touch ? '' : ' / E key'}): for 2s blocks one hit for you and a partner standing close; cures Dizzy. 8s cooldown.</td></tr>
-          <tr><td colspan="2">💞 <b>Love Bullet combo:</b> Girl turns on Shield → Boy swallows Girl → spits her straight at the Snake = <b>3 damage</b>, pierces armor, no life lost.</td></tr>
+        `<table class="g-table">
+          <tr><th>${boy}<br>💪 Boy<br><small>Green Frog · Tomato Boy</small></th><th>${girl}<br>🪷 Girl<br><small>Pink Frog · Tomato Girl</small></th></tr>
+          <tr><td><b>Heavy Tongue:</b> hold [TONGUE] until the <b>orange ring is full</b>, release → 2 damage, breaks Electric Armor.</td>
+              <td><b>30% longer tongue</b>; hitting the Snake slows it for 1.5s.</td></tr>
+          <tr><td><b>Swallow shots:</b> [TONGUE] a bee needle / lightning ball, then [SPIT] it back.</td>
+              <td>[SHIELD] blocks one hit for both for 2s, cures Dizzy. 8s cooldown.</td></tr>
+          <tr><td colspan="2">💞 <b>Love Bullet:</b> Girl uses [SHIELD] → Boy swallows her → [SPIT] at the Snake = <b>3 damage</b>, pierces armor.</td></tr>
         </table>`,
       ),
     },
@@ -894,50 +934,40 @@ const guideTabs = (): { icon: string; title: string; body: string }[] => {
       icon: '💉',
       title: L('Nuốt kim', 'Swallow'),
       body: L(
-        `<p>Chỉ <b>Ếch Nam</b> nuốt được đạn của kẻ địch:</p>
+        `<p>Chỉ <b>Ếch Nam</b> làm được:</p>
         <ol>
-          <li>Thấy <b>kim Ong</b> 🐝 hoặc <b>cầu sét tròn</b> ⚡ của Rắn bay tới → <b>lè lưỡi thẳng vào nó</b> (ngắm như bình thường).</li>
-          <li>Ếch <b>phồng má</b>, dòng chữ báo "Đang ngậm đạn" → đạn đang nằm trong miệng, không làm bạn mất mạng.</li>
-          <li>Bấm (hoặc giữ kéo ngắm) <b>${touch ? 'NHỔ 💨' : 'LƯỠI'}</b> về phía kẻ địch để <b>nhổ ngược</b>:
-            <ul><li>Trúng Rắn: 1 sát thương + choáng 2 giây, <b>xuyên Giáp Điện</b>.</li><li>Trúng Ong/Bướm: choáng 3 giây.</li></ul></li>
+          <li><b>Kim Ong</b> 🐝 / <b>cầu sét tròn</b> ⚡ bay tới → [TONGUE] vào nó.</li>
+          <li>Phồng má = đang ngậm đạn, không mất mạng.</li>
+          <li>[SPIT] về phía kẻ địch: Rắn mất 1 máu + choáng 2 giây (<b>xuyên giáp</b>), Ong/Bướm choáng 3 giây.</li>
         </ol>
-        <p>⚠️ Không nuốt được: tia điện thẳng, cột sét, sét từ trần, phấn Bướm → phải <b>nhảy né</b> hoặc để Ếch Nữ bật Khiên.</p>
-        <p>💡 Mẹo: đứng yên đối diện Ong, khi nó <b>phồng má đỏ</b> là sắp phi kim, chuẩn bị lè lưỡi.</p>`,
-        `<p>Only the <b>Boy</b> can swallow enemy shots:</p>
+        <p>⚠️ Không nuốt được tia điện, cột sét, phấn Bướm → [JUMP] né hoặc [SHIELD].</p>`,
+        `<p>Only the <b>Boy</b> can do this:</p>
         <ol>
-          <li>When a <b>bee needle</b> 🐝 or the Snake's <b>round electric ball</b> ⚡ flies at you → <b>lick it</b> (aim as usual).</li>
-          <li>The frog's <b>cheeks puff up</b> and "Holding a shot" shows → it's in your mouth and can't hurt you.</li>
-          <li>Press (or hold-drag to aim) <b>${touch ? 'SPIT 💨' : 'TONGUE'}</b> toward an enemy to <b>spit it back</b>:
-            <ul><li>Snake: 1 damage + 2s stun, <b>pierces Electric Armor</b>.</li><li>Bee/Butterfly: 3s stun.</li></ul></li>
+          <li><b>Bee needle</b> 🐝 / <b>round lightning ball</b> ⚡ incoming → hit it with [TONGUE].</li>
+          <li>Puffed cheeks = holding a shot, no life lost.</li>
+          <li>[SPIT] toward an enemy: Snake takes 1 damage + 2s stun (<b>pierces armor</b>), Bee/Butterfly 3s stun.</li>
         </ol>
-        <p>⚠️ Can't be swallowed: straight bolts, lightning pillars, ceiling strikes, butterfly pollen → <b>jump away</b> or use the Girl's Shield.</p>
-        <p>💡 Tip: face the bee; when its <b>cheeks turn red</b> it's about to fire, get your tongue ready.</p>`,
+        <p>⚠️ Bolts, pillars and pollen can't be swallowed → [JUMP] away or [SHIELD].</p>`,
       ),
     },
     {
       icon: '🐍',
       title: L('Đánh Rắn', 'Snake'),
       body: L(
-        `<p>Rắn Điện chặn đường bằng hàng rào điện ở cuối màn 3–10. <b>Lè lưỡi trúng đầu/thân Rắn</b> để trừ máu. Rắn <b>sáng lên 0,8 giây</b> trước mỗi đòn → đó là lúc nhảy né.</p>
-        <p>🛡️ <b>Rắn có Giáp Điện</b> (màn 6 và pha đầu trận cuối): quanh Rắn có <b>vòng điện xanh</b>, thanh máu màu xanh, đánh thường chỉ kêu <b>"keng"</b>. Lưỡi thường và Đạn Ruồi <b>không xuyên</b>. Có 3 cách phá giáp:</p>
-        <ol>
-          <li>💪 <b>Lưỡi Đạn Nặng</b> (Ếch Nam): giữ LƯỠI tới khi vòng cam đầy rồi thả vào Rắn.</li>
-          <li>💉 <b>Nhổ ngược</b> (Ếch Nam): nuốt cầu sét Rắn ném ra rồi nhổ lại vào nó.</li>
-          <li>💞 <b>Combo Đạn Tình Yêu</b>: Ếch Nữ bật KHIÊN → Ếch Nam nuốt Ếch Nữ → nhổ thẳng vào Rắn (3 sát thương).</li>
-        </ol>
-        <p>Giáp vỡ thì <b>mọc lại sau 6 giây</b> → cả hai đánh dồn ngay (Ếch Nữ lè lưỡi làm Rắn chậm lại, Ếch Nam bắn Lưỡi Đạn Nặng tiếp).</p>
-        <p>🔥 Trận cuối pha 3 Rắn <b>cuồng nộ</b>: không đánh được, chỉ né. Khi nó <b>choáng (sao quay trên đầu)</b> thì xông vào đánh.</p>
-        <p>📏 Từ màn 8 Rắn <b>vươn dài cổ</b> bắn tia chéo từ trên cao, hoặc <b>thu ngắn người</b> rồi phóng tia sát đất → nhảy qua.</p>`,
-        `<p>The Electric Snake blocks the way with an electric fence at the end of levels 3–10. <b>Lick its head/body</b> to damage it. It <b>glows for 0.8s</b> before every attack → that's your cue to dodge.</p>
-        <p>🛡️ <b>Electric Armor</b> (level 6 and the first phase of the final fight): a <b>blue electric ring</b> surrounds the Snake, its HP bar turns blue, normal hits just go <b>"clink"</b>. Normal licks and Fly Bullets <b>can't pierce</b> it. 3 ways to break it:</p>
-        <ol>
-          <li>💪 <b>Heavy Tongue</b> (Boy): hold TONGUE until the orange ring is full, release at the Snake.</li>
-          <li>💉 <b>Spit back</b> (Boy): swallow the Snake's electric ball and spit it back.</li>
-          <li>💞 <b>Love Bullet combo</b>: Girl turns on SHIELD → Boy swallows Girl → spits her at the Snake (3 damage).</li>
-        </ol>
-        <p>The armor <b>grows back after 6s</b> → both attack right away (Girl licks to slow it, Boy keeps firing Heavy Tongues).</p>
-        <p>🔥 Final phase 3: the Snake <b>rages</b> and can't be hurt, just dodge. When it's <b>stunned (stars over its head)</b>, rush in.</p>
-        <p>📏 From level 8 it <b>stretches its neck</b> to fire diagonal bolts from above, or <b>shrinks down</b> to fire bolts along the ground → jump over them.</p>`,
+        `<ul>
+          <li>Rắn <b>sáng lên</b> = sắp bắn → [JUMP] né. [TONGUE] vào đầu/thân để trừ máu.</li>
+          <li>🛡️ <b>Giáp Điện</b> (vòng xanh, kêu "keng"): phá bằng giữ [TONGUE] đủ vòng cam, nhổ ngược cầu sét, hoặc Đạn Tình Yêu. Giáp mọc lại sau 6 giây.</li>
+          <li>📏 Từ màn 8: <b>vươn cổ</b> = bắn từ trên cao, <b>thu người</b> = bắn sát đất. Rắn <b>rùng mình</b> là sắp lướt, hoặc lặn rồi trồi lên chỗ khác!</li>
+          <li><b>Màn 8</b>: 3 con Rắn, hạ hết mới mở rào. <b>Màn 9</b>: Rắn 3 đầu. <b>Màn 10</b>: Rắn 5 đầu.</li>
+          <li>🔥 Trận cuối Rắn <b>cuồng nộ</b>: chỉ né, chờ nó <b>choáng</b> (sao quay) rồi đánh dồn.</li>
+        </ul>`,
+        `<ul>
+          <li>The Snake <b>glows</b> = about to fire → [JUMP] away. [TONGUE] its head/body to hurt it.</li>
+          <li>🛡️ <b>Electric Armor</b> (blue ring, "clink"): break it with a full-ring [TONGUE], a lightning ball spat back, or the Love Bullet. Grows back after 6s.</li>
+          <li>📏 From level 8: <b>stretching up</b> = bolts from above, <b>crouching</b> = low bolts. If it <b>shivers</b> it is about to dash; it may also dive and pop up elsewhere!</li>
+          <li><b>Level 8</b>: 3 Snakes, beat them all to open the fence. <b>Level 9</b>: three heads. <b>Level 10</b>: five heads.</li>
+          <li>🔥 In the final fight it <b>rages</b>: just dodge, wait until it is <b>stunned</b> (stars), then hit hard.</li>
+        </ul>`,
       ),
     },
     {
@@ -945,30 +975,27 @@ const guideTabs = (): { icon: string; title: string; body: string }[] => {
       title: L('Đi cùng nhau', 'Together'),
       body: L(
         `<ul>
-          <li>🚪 <b>Cổng Đôi</b> (cột đá hồng 2 trái tim): chỉ mở khi <b>cả hai</b> đứng gần cổng.</li>
-          <li>🌉 <b>Cầu / Bậc / Lá Tình Yêu</b> (màu hồng): chỉ hiện khi hai bạn <b>đứng gần nhau</b> (dưới 5 ô). Sợi chỉ nối hai ếch: <b>hồng</b> là đủ gần, <b>xám</b> là quá xa → chờ nhau!</li>
-          <li>🪵 <b>Nút gỗ</b>: một người đứng giữ để cổng mở / cầu hiện cho người kia đi qua.</li>
-          <li>🧗 Không với tới chỗ cao: nhảy lên đầu người ấy, hoặc nuốt rồi nhổ người ấy lên.</li>
-          <li>🌊 <b>Sông / bãi gai rộng</b> (6 ô, không lá sen): <b>một mình nhảy không qua</b>, ở đây <b>lưỡi đớp người ấy ngắn</b> (bám hoa vẫn dài như thường). Nuốt người ấy rồi <b>nhổ ngang</b> sang bờ kia. Rồi bạn còn lại lấy đà <b>nhảy về phía</b> người ấy: rơi xuống sông / gai sẽ <b>chới với</b> 1,3 giây, người ấy đứng mép bờ <b>lè lưỡi liên tục</b> để vớt lên (chậm là mất mạng!).</li>
-          <li>🛗 <b>Vùng bục</b> (màn 5+, ván gỗ lên xuống có ray chấm): bục cách nhau 5 ô, <b>một mình nhảy không tới</b>. Ở đây <b>lưỡi dài gấp rưỡi</b>: nuốt người ấy rồi <b>nhổ ngang</b> → người ấy bay đáp đúng bục kế tiếp. Người ấy lè lưỡi với sang nuốt bạn rồi nhổ bạn sang bục sau: <b>nhảy cóc</b> thay phiên tới hết vùng.</li>
-          <li>🦋 Trúng phấn Bướm bị <b>Mê Muội</b> (đảo trái/phải): nhờ người ấy nuốt vào, hoặc Ếch Nữ bật Khiên.</li>
-          <li>🆘 <b>Rơi xuống nước / gai</b>: chưa chết ngay, ếch <b>chới với 1,3 giây</b>. Người ấy lè lưỡi trúng là vớt lên được!</li>
-          <li>🪲🫧✨ Vật phẩm: Bọ Cánh Cứng đỡ 1 đòn, Bong Bóng Khí nổi trên nước 3 giây, Đom Đóm chống điện 6 giây.</li>
+          <li>🚪 <b>Cổng Đôi</b>: cả hai đứng sát cổng mới mở. 🪵 <b>Nút gỗ</b>: một bạn giữ, bạn kia qua.</li>
+          <li>🌉 <b>Cầu / Bậc / Lá Tình Yêu</b> (hồng): chỉ hiện khi đứng gần nhau. Sợi chỉ <b>hồng</b> = đủ gần, <b>xám</b> = quá xa.</li>
+          <li>🧗 Chỗ cao: [JUMP] lên đầu người ấy, hoặc nuốt rồi [SPIT] lên.</li>
+          <li>🌊 <b>Sông / bãi gai rộng</b>: [SPIT] người ấy sang trước → bạn [JUMP] theo → người ấy [TONGUE] liên tục vớt bạn (chỉ 1,3 giây!).</li>
+          <li>🛗 <b>Vùng bục</b>: lưỡi dài hơn, thay phiên nuốt rồi [SPIT] ngang nhau sang bục kế.</li>
+          <li>🆘 Rơi nước / gai: còn 1,3 giây để người ấy [TONGUE] cứu. 🦋 Mê Muội: nhờ người ấy nuốt hoặc [SHIELD].</li>
+          <li>🪲 đỡ 1 đòn · 🫧 nổi 3 giây · ✨ chống điện 6 giây.</li>
         </ul>`,
         `<ul>
-          <li>🚪 <b>Twin Gate</b> (pink stone pillar with 2 hearts): opens only when <b>both</b> frogs are near it.</li>
-          <li>🌉 <b>Love Bridge / Steps / Pads</b> (pink): only appear while you <b>stay close</b> (under 5 tiles). The thread between you: <b>pink</b> = close enough, <b>grey</b> = too far → wait for each other!</li>
-          <li>🪵 <b>Wooden button</b>: one stands on it to keep the gate open / bridge up for the other.</li>
-          <li>🧗 Can't reach a ledge: jump on your partner's head, or swallow and spit them up.</li>
-          <li>🌊 <b>Wide rivers / spike fields</b> (6 tiles, no lily pads): <b>too wide to jump alone</b>, and tongues are <b>short</b> for grabbing each other here (still full length for flowers). Swallow your partner and <b>spit them sideways</b> to the far bank. Then the other <b>runs and jumps toward</b> them: falling into the water / spikes, you <b>struggle</b> for 1.3s while your partner stands at the edge and <b>keeps licking</b> to fish you out (too slow and you lose a life!).</li>
-          <li>🛗 <b>Platform zones</b> (level 5+, boards moving on a dotted rail): platforms are 5 tiles apart, <b>too far to jump alone</b>. Here tongues are <b>1.5× longer</b>: swallow your partner and <b>spit them sideways</b> → they land right on the next platform. They reach over, swallow you and spit you onto the one after: <b>leapfrog</b> to the end.</li>
-          <li>🦋 Butterfly pollen makes you <b>Dizzy</b> (left/right swapped): get swallowed by your partner, or use the Girl's Shield.</li>
-          <li>🆘 <b>Fell into water / spikes</b>: not dead yet, you <b>struggle for 1.3s</b>. If your partner licks you in time, you're saved!</li>
-          <li>🪲🫧✨ Items: Beetle blocks 1 hit, Air Bubble floats you on water for 3s, Firefly blocks electricity for 6s.</li>
+          <li>🚪 <b>Twin Gate</b>: opens when both stand next to it. 🪵 <b>Wooden button</b>: one holds, the other goes.</li>
+          <li>🌉 <b>Love Bridge / Steps / Pads</b> (pink): only there while you stay close. Thread <b>pink</b> = close enough, <b>grey</b> = too far.</li>
+          <li>🧗 High ledges: [JUMP] on your partner's head, or swallow and [SPIT] them up.</li>
+          <li>🌊 <b>Wide rivers / thorns</b>: [SPIT] your partner over → [JUMP] after them → they keep using [TONGUE] to fish you out (1.3s!).</li>
+          <li>🛗 <b>Platform zones</b>: longer tongues, take turns to swallow and [SPIT] sideways to the next platform.</li>
+          <li>🆘 Fell in: your partner has 1.3s to save you with [TONGUE]. 🦋 Dizzy: get swallowed or [SHIELD].</li>
+          <li>🪲 blocks 1 hit · 🫧 floats 3s · ✨ no electricity for 6s.</li>
         </ul>`,
       ),
     },
   ];
+  return tabs.map((t) => ({ ...t, body: tokensToChips(t.body) }));
 };
 
 function showGuide(tab = 0) {

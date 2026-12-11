@@ -272,12 +272,13 @@ put(g, 32, 6, 'b')
 put(g, 42, 11, 'C')
 put(g, 63, 11, 'C')
 put(g, 66, 11, 'U'); put(g, 76, 11, 'U')
-put(g, 88, 11, 'S')
+for x in (74, 81, 88):                  # 3 con Rắn riêng biệt
+    put(g, x, 11, 'S')
 fill(g, 94, 94, 0, 11, 'Z')
 fill(g, 97, 98, 10, 11, 'E')
 for x, y in ((11, 10), (15, 10), (29, 10), (33, 10), (37, 10), (48, 8), (53, 8), (58, 8), (72, 9), (82, 9)):
     put(g, x, y, '*')
-levels.append(dict(name="Làm lành", rows=rows_of(g), bee=4, bfly=3, swarm=14, boss=dict(tier=6, hp=31, arena=[68, 93]), signs=[
+levels.append(dict(name="Làm lành", rows=rows_of(g), bee=4, bfly=3, swarm=14, boss=dict(tier=6, hp=12, count=3, arena=[68, 93]), signs=[
     (6, 11, "Cầu gỗ sập! Chạy một mạch, ai rơi thì người kia lè lưỡi nuốt cứu ngay"),
     (44, 11, "Ván gỗ trên bãi gai cũng sập đó, nhảy nhanh lên"),
     (64, 11, "Combo Đạn Tình Yêu: Ếch Nữ bật Khiên, Ếch Nam nuốt rồi nhổ thẳng vào Rắn"),
@@ -829,8 +830,8 @@ def ts(levels):
     out.append("// U Bọ Cánh Cứng, O Bong Bóng Khí, D Đom Đóm Cách Điện.")
     out.append("// File này sinh bằng script (scripts/genlevels.py); sửa ở đó rồi chạy lại cho tiện.")
     out.append("")
-    out.append("/** tier: 1–7 = Rắn cấp 1–7, 8 = Final Boss 3 pha. arena: cột ô đầu/cuối phòng Rắn. trig: cột ô kích hoạt (mặc định = đầu phòng) */")
-    out.append("export interface BossDef { tier: number; hp: number; arena: [number, number]; trig?: number }")
+    out.append("/** tier: 1–7 = Rắn cấp 1–7 (7 có 3 đầu), 8 = Final Boss 5 đầu, 3 pha. arena: cột ô đầu/cuối phòng Rắn. trig: cột ô kích hoạt (mặc định = đầu phòng) */")
+    out.append("export interface BossDef { tier: number; hp: number; arena: [number, number]; trig?: number; /** số con Rắn trong phòng (mỗi con `hp` máu) */ count?: number }")
     out.append("export interface LevelDef {")
     out.append("  name: string;")
     out.append("  rows: string[];")
@@ -856,6 +857,8 @@ def ts(levels):
         if 'boss' in lv:
             b = lv['boss']
             extra = f", trig: {b['trig']}" if 'trig' in b else ''
+            if 'count' in b:
+                extra += f", count: {b['count']}"
             out.append(f"    boss: {{ tier: {b['tier']}, hp: {b['hp']}, arena: [{b['arena'][0]}, {b['arena'][1]}]{extra} }},")
         out.append("    rows: [")
         for r in lv['rows']:

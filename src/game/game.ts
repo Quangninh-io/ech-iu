@@ -26,6 +26,10 @@ import {
   snakeShown,
   snakeSolidish,
   isBig,
+  type Snake,
+  isFinal,
+  headCount,
+  snakeDown,
   alive,
   type FoeSnap,
   type FrogInfo,
@@ -69,12 +73,13 @@ const tutSeen = (): Set<string> => {
     return new Set();
   }
 };
+/** Dòng nhắc (biển, đang ngậm, đang nổi…) phải hiện đủ bấy nhiêu giây mới tính là đã xem, lướt qua chưa kịp đọc thì lần sau hiện lại */
+const HINT_SEEN = 1.2;
+/** Biển chỉ dẫn: đi qua rồi vẫn giữ chữ cho đủ bấy nhiêu giây để đọc kịp (chỉ hiện đúng một lần) */
+const SIGN_HOLD = 4;
 /** Bật lại toàn bộ mẹo lần đầu */
 export const resetTutor = () => localStorage.removeItem(TUT_KEY);
 const isTouch = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-/** tên nút nhổ để ghi trong gợi ý: cảm ứng có nút NHỔ riêng, máy tính nhổ bằng nút lưỡi */
-const spitBtn = isTouch() ? 'NHỔ 💨' : 'LƯỠI';
-const spitBtnEn = isTouch() ? 'SPIT 💨' : 'TONGUE';
 
 export interface GameHooks {
   setTip(text: string | null): void;
@@ -110,7 +115,8 @@ export interface HudStatus {
   prog: number;
   /** đang ngậm người ấy / ngậm đạn → hiện nút NHỔ */
   spit: boolean;
-  boss: { hp: number; max: number; armor: boolean; big: boolean } | null;
+  /** máu cộng dồn cả bầy; heads: số đầu; left/count: còn mấy con trên tổng số */
+  boss: { hp: number; max: number; armor: boolean; heads: number; left: number; count: number } | null;
 }
 
 interface Particle {
@@ -192,10 +198,6 @@ class LocalFrog {
   flyProg = 0;
 }
 
-/** Sông rộng: lưỡi đớp NGƯỜI ẤY ngắn (px, như nhau cho Nam/Nữ), không với tới người ấy đứng ở bờ bên kia (cách ~216px).
- *  Sông rộng 192px, nhảy được ~110-130px: người này nhảy sang, rơi xuống chới với, người kia đứng mép bờ lè lưỡi vớt.
- *  Chỉ giới hạn lúc đớp người ấy: bám hoa, đánh địch, ăn vật phẩm vẫn dùng lưỡi dài như thường. */
-const TUG_TONGUE = 125;
 /** Rơi xuống nước / gai (ở bất kỳ đâu) thì chới với bấy nhiêu giây chờ người ấy lè lưỡi vớt rồi mới chết */
 const RESCUE_GRACE = 1.3;
 /** Vùng bục: lưỡi dài gấp rưỡi để với tới người ấy đứng ở bục bên cạnh */
@@ -248,6 +250,10 @@ export class Game {
   private pingT = 0;
   private tip: string | null = null;
   private belly: string | null = null;
+  /** biển đang hiện đã hiện được bao lâu / dòng nhắc đang hiện (khoá) đã hiện được bao lâu */
+  private tipT = 0;
+  private bellyKey = '';
+  private bellyT = 0;
   private running = false;
   private raf = 0;
   private lastFrame = 0;
@@ -285,7 +291,7 @@ export class Game {
   private usedShield = 0;
   private seenShield = 0;
   private bossDown = false;
-  private lastSnakeSt = -1;
+  private lastSnakeSt: number[] = [];
   private lastStatus = '';
   /** dùng cho đạn/AI: Cổng Đôi và Cầu Tình Yêu do mỗi máy tự tính nên đạn bay xuyên qua để hai máy luôn khớp */
   private readonly solidAt = (x: number, y: number) => {
@@ -334,11 +340,6 @@ export class Game {
     return this.tugKind() === 'lift' ? base * LIFT_REACH : base;
   }
 
-  /** Tầm lưỡi đớp được người ấy: ở sông rộng thì ngắn (bám hoa / đánh địch vẫn theo tongueMax) */
-  private partnerReach() {
-    return this.tugKind() === 'river' ? Math.min(TUG_TONGUE, this.tongueMax()) : this.tongueMax();
-  }
-
   // ===================== Vùng bục: bắt buộc nuốt rồi nhổ nhau sang bục kế tiếp =====================
   /** các chỗ đứng trong từng vùng bục (đất, đỉnh cột, bục di chuyển), xếp theo x */
   private tugSpots: { x0: number; x1: number; y: number; lift: number }[][] = [];
@@ -355,7 +356,7 @@ export class Game {
 
   /**
    * Kiểu vùng đang ở: 'lift' (bục: lưỡi dài, đớp được người ấy đang đứng),
-   * 'river' (sông rộng: lưỡi ngắn, chỉ đớp được người ấy lúc đang nhảy), null (ngoài vùng).
+   * 'river' (sông rộng: nhổ là bay thẳng sang bờ kia), null (ngoài vùng).
    * Bục ưu tiên hơn sông khi hai vùng sát nhau.
    */
   private tugKind(): 'lift' | 'river' | null {
@@ -465,7 +466,7 @@ export class Game {
     this.foeSendT = 0;
     this.usedShield = this.seenShield = 0;
     this.bossDown = false;
-    this.lastSnakeSt = -1;
+    this.lastSnakeSt = [];
     this.lastStatus = '';
     const n = this.lv.gateChannels;
     this.chanActive = new Array(n).fill(false);
@@ -1043,8 +1044,19 @@ export class Game {
 
   private canGrabPartner() {
     const rv = this.remote.view;
-    if (!rv || rv.st !== FS.Normal || this.spitPredict || this.f.st !== FS.Normal) return false;
-    return true;
+    if (!rv || rv.st !== FS.Normal || this.f.st !== FS.Normal) return false;
+    // vừa nhổ ra: chờ người ấy đáp xuống và vị trí thật khớp với hình đang vẽ rồi mới đớp lại được
+    const sp = this.spitPredict;
+    return !sp || (sp.f.grounded && !!rv.g && Math.hypot(rv.x - sp.f.x, rv.y - sp.f.y) < 48);
+  }
+
+  /** Thôi vẽ đường bay dự đoán (đớp lại người ấy ngay khi vừa đáp): trượt nốt phần lệch về vị trí thật */
+  private dropSpitPredict() {
+    const sp = this.spitPredict,
+      rv = this.remote.view;
+    if (!sp) return;
+    if (rv) this.remoteBlend = { x: sp.f.x - rv.x, y: sp.f.y - rv.y };
+    this.spitPredict = null;
   }
 
   /** Vùng nhảy cóc chỉ nhổ ngang khi có chỗ đứng kế tiếp */
@@ -1278,10 +1290,11 @@ export class Game {
           t.len += total / n;
           const px = m.x + dx * t.len,
             py = m.y + dy * t.len;
-          if (rv && this.canGrabPartner() && t.len <= this.partnerReach()) {
+          if (rv && this.canGrabPartner()) {
             const c = this.centerOf(rv);
             if (Math.hypot(px - c.x, py - c.y) < TONGUE.grabRadius) {
               t.st = TS.Reel;
+              this.dropSpitPredict();
               this.room.sendEvent({ k: 'grab', s: this.seq });
               this.hearts(c.x, c.y - 10, 3);
               haptic('light');
@@ -1359,9 +1372,9 @@ export class Game {
     const m = this.mouth();
     const cone = explicit ? 0.35 : 1.2;
     let best: { a: number; score: number; target: number } | null = null;
-    const consider = (x: number, y: number, bonus: number, target: number, reach = this.tongueMax()) => {
+    const consider = (x: number, y: number, bonus: number, target: number, reach = this.tongueMax() + 6) => {
       const d = Math.hypot(x - m.x, y - m.y);
-      if (d > reach + 6 || d < 4) return;
+      if (d > reach || d < 4) return;
       const a = Math.atan2(y - m.y, x - m.x);
       const diff = angDiff(a, base);
       if (diff > cone) return;
@@ -1377,7 +1390,7 @@ export class Game {
     const rv = this.remote.view;
     if (rv && this.canGrabPartner()) {
       const c = this.centerOf(rv);
-      consider(c.x, c.y, 10, -1, this.partnerReach());
+      consider(c.x, c.y, 10, -1, this.tongueMax() + TONGUE.grabRadius);
     }
     const t = this.f.t;
     this.lv.hooks.forEach((h, i) => {
@@ -1720,11 +1733,18 @@ export class Game {
         best = o;
       }
     }
-    const k = fo.snake;
-    if (!best && k && snakeSolidish(k)) {
-      const h = snakeHitBox(k);
-      const p = { x: (h.x0 + h.x1) / 2, y: h.y0 + 20 };
-      if (Math.hypot(p.x - m.x, p.y - m.y) < 420) best = p;
+    if (!best) {
+      bd = 420;
+      for (const k of fo.snakes) {
+        if (!snakeSolidish(k)) continue;
+        const h = snakeHitBox(k);
+        const p = { x: (h.x0 + h.x1) / 2, y: h.y0 + 20 };
+        const d = Math.hypot(p.x - m.x, p.y - m.y);
+        if (d < bd) {
+          bd = d;
+          best = p;
+        }
+      }
     }
     const a = best ? Math.atan2(best.y - m.y, best.x - m.x) : f.facing > 0 ? 0 : Math.PI;
     const sp = SKILL.flyShotSpeed;
@@ -2113,37 +2133,39 @@ export class Game {
       this.hurt(isZap(s.ty) ? 'zap' : 'sting');
       if (f.st !== FS.Normal) return;
     }
-    const k = fo.snake;
-    if (!k || !snakeSolidish(k)) return;
-    const c = this.centerOf(f);
-    const touch = snakeBodyBoxes(k).some((b) => bx < b.x1 && bx + bw > b.x0 && by < b.y1 && by + bh > b.y0);
-    if (touch) {
-      const away = c.x >= k.x ? 1 : -1;
-      if (f.spitFly && f.shieldT > 0) {
-        // Combo Đạn Tình Yêu: được bọc khiên và nhổ thẳng vào Rắn
-        f.shieldT = 0;
-        f.spitFly = false;
-        f.invT = 0.8;
-        f.vx = away * 260;
-        f.vy = -360;
-        f.launchT = 0.3;
-        this.hitFoe('k', 0, 'combo');
-        this.hearts(c.x, c.y - 10, 8);
-        haptic('heavy');
-        this.dirty = true;
-      } else if (f.invT <= 0) {
-        const died = this.hasItem(IT.Firefly) ? false : this.hurt('zap');
-        if (!died) {
+    for (const k of fo.snakes) {
+      if (!snakeSolidish(k)) continue;
+      const c = this.centerOf(f);
+      const touch = snakeBodyBoxes(k).some((b) => bx < b.x1 && bx + bw > b.x0 && by < b.y1 && by + bh > b.y0);
+      if (touch) {
+        const away = c.x >= k.x ? 1 : -1;
+        if (f.spitFly && f.shieldT > 0) {
+          // Combo Đạn Tình Yêu: được bọc khiên và nhổ thẳng vào Rắn
+          f.shieldT = 0;
+          f.spitFly = false;
+          f.invT = 0.8;
           f.vx = away * 260;
-          f.vy = -320;
+          f.vy = -360;
           f.launchT = 0.3;
-          f.grounded = false;
-          if (f.invT <= 0) f.invT = 0.5;
+          this.hitFoe('k', k.i, 'combo');
+          this.hearts(c.x, c.y - 10, 8);
+          haptic('heavy');
           this.dirty = true;
+        } else if (f.invT <= 0) {
+          const died = this.hasItem(IT.Firefly) ? false : this.hurt('zap');
+          if (!died) {
+            f.vx = away * 260;
+            f.vy = -320;
+            f.launchT = 0.3;
+            f.grounded = false;
+            if (f.invT <= 0) f.invT = 0.5;
+            this.dirty = true;
+          }
         }
       }
+      if (k.floor === 2 && f.grounded && !f.onPartner && Math.abs(f.y + H - k.y) < 3 && c.x > k.ax0 && c.x < k.ax1) this.hurt('zap');
+      if (f.st !== FS.Normal) return;
     }
-    if (k.floor === 2 && f.grounded && !f.onPartner && Math.abs(f.y + H - k.y) < 3 && c.x > k.ax0 && c.x < k.ax1) this.hurt('zap');
   }
 
   /** Đầu lưỡi chạm kẻ địch / vật phẩm / đạn (Ếch Nam nuốt). Trả về true nếu lưỡi phải thu về */
@@ -2166,11 +2188,11 @@ export class Game {
         return true;
       }
     }
-    const k = fo.snake;
-    if (k && snakeShown(k) && k.st !== KS.Dying) {
+    for (const k of fo.snakes) {
+      if (!snakeShown(k) || k.st === KS.Dying) continue;
       const h = snakeHitBox(k);
       if (px > h.x0 && px < h.x1 && py > h.y0 && py < h.y1) {
-        this.hitFoe('k', 0, f.t.heavy ? 'heavy' : this.isMale ? 'tongue' : 'female');
+        this.hitFoe('k', k.i, f.t.heavy ? 'heavy' : this.isMale ? 'tongue' : 'female');
         return true;
       }
     }
@@ -2203,8 +2225,8 @@ export class Game {
     const fo = this.foes;
     for (const b of fo.bees) if (b.st < 2) out.push({ x: b.x, y: b.y, bonus: 6 });
     for (const m of fo.bflies) if (m.st < 2) out.push({ x: m.x, y: m.y, bonus: 6 });
-    const k = fo.snake;
-    if (k && snakeSolidish(k)) {
+    for (const k of fo.snakes) {
+      if (!snakeSolidish(k)) continue;
       const h = snakeHitBox(k);
       out.push({ x: (h.x0 + h.x1) / 2, y: h.y0 + (isBig(k) ? 22 : 16), bonus: 14 });
     }
@@ -2282,7 +2304,7 @@ export class Game {
       return;
     }
     this.room.sendEvent({ k: 'fhit', s: this.seq, w, i, h: how });
-    const k = this.foes.snake;
+    const k = this.foes.snakes[i];
     const blocked = w === 'k' && !!k && ((k.armor && how !== 'heavy' && how !== 'refl' && how !== 'combo') || k.st === KS.Rage);
     this.hitFx(w, i, how, blocked ? 'clink' : 'hit', true);
   }
@@ -2290,7 +2312,7 @@ export class Game {
   private hitFx(w: string, i: number, how: HitHow, r: 'hit' | 'clink' | 'none', mine: boolean) {
     const fo = this.foes;
     const o = w === 'b' ? fo.bees[i] : w === 'm' ? fo.bflies[i] : null;
-    const k = fo.snake;
+    const k = w === 'k' ? fo.snakes[i] : null;
     let x: number, y: number;
     if (o) {
       x = o.x;
@@ -2304,7 +2326,7 @@ export class Game {
     this.sparks(x, y);
     if (r === 'clink') {
       audio.play('clink');
-      if (mine && k && w === 'k') this.coachBoss(k.st === KS.Rage);
+      if (mine && k) this.coachBoss(k.st === KS.Rage);
       return;
     }
     audio.play('hit');
@@ -2325,7 +2347,7 @@ export class Game {
     for (const p of lv.plates) out.push({ id: 'plate', x: p.x, y: p.y, ch: p.ch });
     for (const it of lv.items) out.push({ id: `item${it.kind}` as TutId, x: it.x, y: it.y });
     for (const l of lv.lifts) out.push({ id: 'lift', x: l.x + l.w / 2, y: l.y0 });
-    // sông / bãi gai rộng (xem parseLevel): một bạn nhảy sang, bạn kia lè lưỡi liên tục đớp lấy
+    // sông / bãi gai rộng (xem parseLevel): nhổ người ấy sang, người ấy lè lưỡi kéo bạn qua
     for (const r of lv.rivers) out.push({ id: 'river', x: r.x0, y: r.y });
     // đầu mỗi dãy ván sập / gai trần / Cầu Tình Yêu / Cổng Đôi
     const runs: [T, TutId][] = [
@@ -2363,85 +2385,64 @@ export class Game {
     return { h, x: col * TILE + TILE / 2, top: (feet - h + 1) * TILE };
   }
 
+  /** Mẹo ngắn một câu; [MOVE] [JUMP] [TONGUE] [SPIT] [SHIELD] [SHOOT] hiện thành nút mẫu (xem formatHintHtml) */
   private tutText(id: TutId): Omit<TutorView, 'text'> & { text: string } {
     const touch = isTouch();
     const male = this.isMale;
     switch (id) {
       case 'move':
-        return {
-          text: touch
-            ? L('👋 Bấm ◀ ▶ để đi, bấm NHẢY để nhảy (giữ lâu thì nhảy cao hơn). Hai bạn cùng đi tới bông sen ở cuối màn nhé!', '👋 Press ◀ ▶ to walk and JUMP to jump (hold for a higher jump). Walk together to the lotus at the end!')
-            : L('👋 ← → (hoặc A D) để đi, Space để nhảy (giữ lâu thì nhảy cao hơn). Hai bạn cùng đi tới bông sen ở cuối màn nhé!', '👋 ← → (or A D) to walk, Space to jump (hold for higher). Walk together to the lotus at the end!'),
-          btn: 'move',
-        };
+        return { text: L('👋 [MOVE] để đi, [JUMP] để nhảy. Cùng tới bông sen nhé!', '👋 [MOVE] to walk, [JUMP] to jump. Reach the lotus together!'), btn: 'move' };
       case 'river':
         return {
-          text: L(
-            `🌊 Sông rộng, một mình nhảy không qua! Ở đây lưỡi đớp người ấy NGẮN (bám hoa vẫn dài). ① Nuốt người ấy rồi bấm ${spitBtn} nhổ ngang → người ấy bay sang bờ bên kia. ② Bạn lấy đà NHẢY về phía người ấy: rơi xuống sông sẽ CHỚI VỚI một lúc. ③ Người ấy đứng mép bờ LÈ LƯỠI LIÊN TỤC để vớt bạn lên!`,
-            `🌊 Too wide to jump alone! Tongues are SHORT for grabbing each other here (flowers are fine). ① Swallow your partner and press ${spitBtnEn} to spit sideways → they fly to the far bank. ② Run and JUMP toward them: you'll STRUGGLE in the water for a moment. ③ They stand at the edge and KEEP LICKING to fish you out!`,
-          ),
+          text: L('🌊 Sông rộng: nuốt người ấy, [SPIT] sang bờ kia, rồi người ấy [TONGUE] kéo bạn sang. Xa quá thì [JUMP] ra gần hơn!', '🌊 Wide river: swallow your partner, [SPIT] them across, then they pull you over with [TONGUE]. Too far? [JUMP] closer!'),
           btn: 'tongue',
         };
       case 'hook':
         return {
           text: touch
-            ? L('🌸 Bông hoa! GIỮ nút LƯỠI, KÉO ngón tay về phía bông hoa rồi THẢ: lưỡi bám vào hoa và bạn đu qua. Bấm NHẢY để buông tay.', '🌸 A flower! HOLD the TONGUE button, DRAG toward the flower and RELEASE: your tongue grabs it and you swing across. Press JUMP to let go.')
-            : L('🌸 Bông hoa! GIỮ chuột trái, trỏ vào bông hoa rồi THẢ: lưỡi bám vào hoa và bạn đu qua. Bấm Space để buông tay.', '🌸 A flower! HOLD the left mouse button on the flower and RELEASE: your tongue grabs it and you swing. Space to let go.'),
+            ? L('🌸 Giữ [TONGUE], kéo về phía hoa rồi thả để đu. [JUMP] để buông.', '🌸 Hold [TONGUE], drag toward the flower, release to swing. [JUMP] to let go.')
+            : L('🌸 Giữ [TONGUE], trỏ vào hoa rồi thả để đu. [JUMP] để buông.', '🌸 Hold [TONGUE], point at the flower, release to swing. [JUMP] to let go.'),
           btn: 'tongue',
         };
       case 'wall3':
-        return {
-          text: L('🧱 Tường cao quá, nhảy không tới! Một người ĐỨNG YÊN sát tường, người kia NHẢY LÊN ĐẦU người ấy rồi nhảy tiếp lên tường.', "🧱 Too high to jump! One frog STANDS STILL by the wall, the other JUMPS ONTO their HEAD, then jumps up the wall."),
-          btn: 'jump',
-        };
+        return { text: L('🧱 Tường cao: một bạn đứng yên, bạn kia [JUMP] lên đầu rồi [JUMP] tiếp.', '🧱 High wall: one stands still, the other [JUMP]s on their head, then [JUMP]s again.'), btn: 'jump' };
       case 'wall4':
-        return {
-          text: touch
-            ? L('🧱 Tường rất cao! ① Lè lưỡi vào người ấy để NUỐT vào miệng. ② Giữ nút NHỔ 💨, KÉO LÊN phía tường rồi thả để NHỔ người ấy lên. ③ Người ở trên lè lưỡi xuống KÉO bạn lên.', '🧱 Very high wall! ① Lick your partner to SWALLOW them. ② Hold SPIT 💨, DRAG UP toward the wall and release to SPIT them up. ③ The one on top licks down to PULL you up.')
-            : L('🧱 Tường rất cao! ① Lè lưỡi vào người ấy để NUỐT vào miệng. ② Giữ chuột trỏ lên phía tường rồi thả để NHỔ người ấy lên. ③ Người ở trên lè lưỡi xuống KÉO bạn lên.', '🧱 Very high wall! ① Lick your partner to SWALLOW them. ② Hold the mouse up toward the wall and release to SPIT them up. ③ The one on top licks down to PULL you up.'),
-          btn: 'tongue',
-        };
+        return { text: L('🧱 Tường rất cao: [TONGUE] nuốt người ấy, ngắm lên rồi [SPIT]. Người ở trên [TONGUE] kéo bạn lên.', '🧱 Very high wall: [TONGUE] to swallow your partner, aim up and [SPIT]. They pull you up with [TONGUE].'), btn: 'tongue' };
       case 'plate':
-        return { text: L('🪵 Nút gỗ! Một người ĐỨNG LÊN nút để mở cổng / hiện cầu, người kia đi qua trước. Rời nút ra là cổng đóng lại!', '🪵 A wooden button! One frog STANDS ON it to open the gate / show the bridge while the other goes first. Step off and it closes!') };
+        return { text: L('🪵 Một bạn đứng giữ nút gỗ, bạn kia đi qua.', '🪵 One stands on the wooden button, the other goes through.') };
       case 'crumble':
-        return { text: L('⚠️ Ván gỗ sập: đứng lên nửa giây là rơi xuống. Chạy một mạch qua, đừng dừng lại!', "⚠️ Crumbling boards: they fall half a second after you step on them. Run straight across, don't stop!"), btn: 'move' };
+        return { text: L('⚠️ Ván sập: giữ [MOVE] chạy một mạch, đừng dừng!', "⚠️ Crumbling boards: hold [MOVE] and run, don't stop!"), btn: 'move' };
       case 'ceil':
-        return { text: L('⚠️ Trần có gai! CHẠM nút NHẢY thật nhanh (đừng giữ) để nhảy thấp, không đụng gai.', "⚠️ Spikes on the ceiling! TAP JUMP quickly (don't hold) for a low hop that misses the spikes."), btn: 'jump' };
+        return { text: L('⚠️ Trần gai: chạm nhanh [JUMP] để nhảy thấp.', '⚠️ Spiky ceiling: tap [JUMP] for a small hop.'), btn: 'jump' };
       case 'twin':
-        return { text: L('💞 Cổng Đôi: chỉ mở khi CẢ HAI cùng đứng sát cổng. Chờ người ấy tới rồi cùng đi qua!', '💞 Twin Gate: opens only when BOTH of you stand next to it. Wait for your partner, then go through together!') };
+        return { text: L('💞 Cổng Đôi: cả hai cùng đứng sát cổng mới mở.', '💞 Twin Gate: opens when you both stand next to it.') };
       case 'love':
-        return { text: L('💞 Cầu Tình Yêu: chỉ hiện khi hai bạn đứng GẦN nhau (sợi chỉ hồng). Đi sát nhau, đừng bỏ người ấy lại!', "💞 Love Bridge: it only appears while you two stay CLOSE (pink thread). Walk together, don't leave your partner behind!") };
+        return { text: L('💞 Cầu Tình Yêu: đi sát nhau, xa là cầu biến mất!', '💞 Love Bridge: stay close or it disappears!') };
       case 'lift':
         return {
-          text: L(
-            '🛗 Bục xa quá, một mình nhảy không tới! Ở đây lưỡi DÀI hơn. ① Lè lưỡi vào người ấy để NUỐT. ② NHỔ NGANG về phía trước → người ấy bay đáp đúng lên bục kế tiếp. ③ Người ấy lè lưỡi với sang NUỐT bạn rồi nhổ bạn sang bục tiếp theo. Cứ thế nhảy cóc!',
-            '🛗 Too far to jump alone! Tongues are LONGER here. ① Lick your partner to SWALLOW them. ② SPIT SIDEWAYS forward → they land right on the next platform. ③ They reach over, SWALLOW you and spit you onto the one after. Leapfrog on!',
-          ),
+          text: L('🛗 Bục xa: nuốt người ấy, [SPIT] ngang sang bục kế, rồi người ấy [TONGUE] nuốt bạn. Cứ thế nhảy cóc!', '🛗 Far platforms: swallow your partner, [SPIT] them to the next one, then they grab you with [TONGUE]. Leapfrog on!'),
           btn: 'tongue',
         };
       case 'item1':
-        return { text: L('🪲 Vật phẩm! Chạm vào để nhặt: Bọ Cánh Cứng đỡ cho bạn 1 đòn (kim, gai, điện).', '🪲 An item! Touch it to pick it up: the Beetle blocks 1 hit for you (needle, spike, zap).') };
+        return { text: L('🪲 Bọ Cánh Cứng: đỡ giúp bạn 1 đòn.', '🪲 Beetle: blocks 1 hit for you.') };
       case 'item2':
-        return { text: L('🫧 Vật phẩm! Chạm vào để nhặt: Bong Bóng Khí giúp bạn nổi 3 giây khi rơi xuống nước, bấm NHẢY để lên bờ.', '🫧 An item! Touch it to pick it up: the Air Bubble floats you for 3s if you fall in water, press JUMP to get out.') };
+        return { text: L('🫧 Bong Bóng Khí: rơi nước nổi 3 giây, [JUMP] để lên bờ.', '🫧 Air Bubble: float 3s in water, [JUMP] to get out.') };
       case 'item3':
-        return { text: L('✨ Vật phẩm! Chạm vào để nhặt: Đom Đóm cho bạn miễn nhiễm điện trong 6 giây.', '✨ An item! Touch it to pick it up: the Firefly makes you immune to electricity for 6s.') };
+        return { text: L('✨ Đom Đóm: miễn nhiễm điện 6 giây.', '✨ Firefly: immune to electricity for 6s.') };
       case 'bee':
         return male
-          ? { text: L(`🐝 Ong phồng má ĐỎ là sắp phi kim! Ếch Nam: lè lưỡi TRÚNG KIM để nuốt, rồi bấm ${spitBtn} nhổ ngược vào Ong. Hoặc lè lưỡi vào Ong cho nó choáng.`, `🐝 When the bee puffs RED cheeks it will fire! Boy: lick the NEEDLE to swallow it, then press ${spitBtnEn} to spit it back. Or lick the bee to stun it.`), btn: 'tongue' }
-          : { text: L('🐝 Ong phồng má ĐỎ là sắp phi kim! Nhảy né, hoặc bật KHIÊN 🪷 chặn 1 đòn cho cả hai. Lè lưỡi vào Ong để nó choáng.', '🐝 When the bee puffs RED cheeks it will fire! Jump away or turn on SHIELD 🪷 to block one hit for both. Lick the bee to stun it.'), btn: 'skill' };
+          ? { text: L('🐝 Ong đỏ má là sắp phi kim! [TONGUE] nuốt kim rồi [SPIT] trả lại.', '🐝 Red cheeks = needle coming! Catch it with [TONGUE], then [SPIT] it back.'), btn: 'tongue' }
+          : { text: L('🐝 Ong đỏ má là sắp phi kim! [JUMP] né hoặc bật [SHIELD].', '🐝 Red cheeks = needle coming! [JUMP] away or use [SHIELD].'), btn: 'skill' };
       case 'bfly':
-        return {
-          text: male
-            ? L('🦋 Bướm sáng cánh hồng là sắp rắc phấn: dính phấn bị Mê Muội (trái/phải đảo ngược). Né đi, hoặc lè lưỡi cho Bướm choáng. Bị Mê Muội thì nhờ người ấy nuốt vào là hết.', '🦋 When the butterfly glows pink it drops pollen: it makes you Dizzy (left/right swapped). Dodge, or lick it to stun it. If Dizzy, get swallowed by your partner.')
-            : L('🦋 Bướm sáng cánh hồng là sắp rắc phấn: dính phấn bị Mê Muội (trái/phải đảo ngược). Né đi, lè lưỡi cho Bướm choáng, hoặc bật KHIÊN 🪷 để hết Mê Muội.', '🦋 When the butterfly glows pink it drops pollen: it makes you Dizzy (left/right swapped). Dodge, lick it to stun it, or use SHIELD 🪷 to cure Dizzy.'),
-          btn: male ? 'tongue' : 'skill',
-        };
+        return male
+          ? { text: L('🦋 Phấn Bướm làm đảo trái/phải: né đi hoặc [TONGUE] cho Bướm choáng.', '🦋 Its dust swaps left/right: dodge, or stun it with [TONGUE].'), btn: 'tongue' }
+          : { text: L('🦋 Phấn Bướm làm đảo trái/phải: né đi, hoặc [SHIELD] để giải.', '🦋 Its dust swaps left/right: dodge, or cure it with [SHIELD].'), btn: 'skill' };
       case 'shoot':
-        return { text: L('🪰 Bạn có Đạn Ruồi! Bấm nút BẮN để hạ gục Ong/Bướm (đạn tự ngắm). Cứ ăn 2 con ruồi được thêm 1 viên.', '🪰 You have Fly Bullets! Press SHOOT to knock out Bees/Butterflies (auto-aim). Every 2 flies = 1 more bullet.'), btn: 'shoot' };
+        return { text: L('🪰 Có Đạn Ruồi! [SHOOT] hạ gục Ong/Bướm, tự ngắm.', '🪰 Fly Bullet ready! [SHOOT] takes down bees/butterflies, auto-aim.'), btn: 'shoot' };
       case 'snake':
         return male
-          ? { text: L('🐍 Rắn Điện! Rắn SÁNG LÊN là sắp phóng điện → nhảy né. Lè lưỡi trúng đầu Rắn để trừ máu. GIỮ nút LƯỠI tới khi hiện vòng cam rồi thả = đòn nặng 2 máu.', '🐍 Electric Snake! When it GLOWS it is about to fire → jump away. Lick its head to hurt it. HOLD TONGUE until the orange ring fills, then release = heavy hit (2 damage).'), btn: 'tongue' }
-          : { text: L('🐍 Rắn Điện! Rắn SÁNG LÊN là sắp phóng điện → nhảy né hoặc bật KHIÊN 🪷. Lè lưỡi trúng đầu Rắn để trừ máu và làm Rắn chậm lại.', '🐍 Electric Snake! When it GLOWS it is about to fire → jump away or use SHIELD 🪷. Lick its head to hurt it and slow it down.'), btn: 'tongue' };
+          ? { text: L('🐍 Rắn sáng lên là sắp bắn → [JUMP] né! [TONGUE] vào đầu Rắn, giữ lâu = đòn nặng.', '🐍 Glowing = about to fire → [JUMP]! Hit its head with [TONGUE], hold longer = heavy hit.'), btn: 'tongue' }
+          : { text: L('🐍 Rắn sáng lên là sắp bắn → [JUMP] hoặc [SHIELD]! [TONGUE] vào đầu Rắn.', '🐍 Glowing = about to fire → [JUMP] or [SHIELD]! Hit its head with [TONGUE].'), btn: 'tongue' };
     }
   }
 
@@ -2458,12 +2459,10 @@ export class Game {
       cur.t += dt;
       const far = Math.abs(cur.x - c.x) > 16 * TILE || Math.abs(cur.y - c.y) > 10 * TILE;
       if (cur.done() || (cur.max && cur.t > cur.max)) {
-        this.tutDone.add(cur.id);
-        localStorage.setItem(TUT_KEY, JSON.stringify([...this.tutDone]));
         show(null);
         this.tutCd = 1.2;
       } else if (far || this.phase !== 'play') {
-        // đi đâu xa mà chưa làm: tạm ẩn, lần sau tới gần lại hiện
+        // đã đi xa: ẩn luôn (mỗi mẹo chỉ hiện một lần)
         show(null);
         this.tutCd = 0.6;
       } else if (cur.id === 'hook' && isTouch()) {
@@ -2481,7 +2480,8 @@ export class Game {
       this.tutCd -= dt;
       return;
     }
-    if (this.phase !== 'play' || f.st !== FS.Normal) return;
+    // đang hiện dòng nhắc khác thì chờ, kẻo mẹo bị che mà vẫn tính là đã xem
+    if (this.phase !== 'play' || f.st !== FS.Normal || this.belly || (this.tip && this.tipT < HINT_SEEN)) return;
     const seen = this.tutDone;
     const mk = (id: TutId, x: number, y: number, done: () => boolean, extra: Partial<Tut> = {}): Tut => ({ id, x, y, t: 0, done, ...this.tutText(id), ...extra });
     const passed = (x: number) => () => this.centerOf(this.f).x > x + 2 * TILE;
@@ -2489,8 +2489,8 @@ export class Game {
 
     // 1) kẻ địch / Rắn (ưu tiên)
     const fo = this.foes;
-    const k = fo.snake;
-    if (!t && !seen.has('snake') && k && snakeShown(k) && k.st !== KS.Dorm && c.x > k.ax0 - 2 * TILE && c.x < k.ax1 + 2 * TILE) {
+    const k = fo.snakes.filter((o) => snakeShown(o) && !snakeDown(o)).sort((a, b) => Math.abs(a.x - c.x) - Math.abs(b.x - c.x))[0];
+    if (!t && !seen.has('snake') && k && c.x > k.ax0 - 2 * TILE && c.x < k.ax1 + 2 * TILE) {
       const hp = k.hp;
       t = mk('snake', k.x, k.y - 60, () => k.hp < hp, { max: 14 });
     }
@@ -2557,7 +2557,15 @@ export class Game {
       if (!isTouch() || t.btn !== 'tongue') t.aim = t.aim ?? null;
       if (!isTouch()) t.aim = null;
       show(t);
+      this.markSeen(t.id);
     }
+  }
+
+  /** Ghi nhớ một hướng dẫn đã hiện: không tự hiện lại nữa (kể cả ở màn khác, lần mở app sau) */
+  private markSeen(id: string) {
+    if (this.tutDone.has(id)) return;
+    this.tutDone.add(id);
+    localStorage.setItem(TUT_KEY, JSON.stringify([...tutSeen().add(id)]));
   }
 
   /** Người chơi bấm ✕ trên mẹo: coi như đã biết, không hiện lại */
@@ -2571,17 +2579,20 @@ export class Game {
   reloadTutor() {
     this.tutDone = tutSeen();
     this.tutCd = 0.3;
+    this.tip = null;
   }
 
   /** Gợi ý cách đánh Rắn khi đòn bị chặn (Giáp Điện / cuồng nộ), theo vai Nam/Nữ */
   private coachBoss(rage: boolean) {
-    if (this.time - this.coachAt < 8) return;
+    const id = rage ? 'coach:rage' : 'coach:armor';
+    if (this.tutDone.has(id) || this.time - this.coachAt < 8) return;
     this.coachAt = this.time;
+    this.markSeen(id);
     const text = rage
-      ? L('🔥 Rắn đang cuồng nộ, đánh không trúng được! Né tia điện, chờ Rắn choáng (sao quay trên đầu) rồi đánh dồn.', '🔥 The Snake is raging and can\'t be hurt! Dodge the bolts, wait until it is stunned, then hit hard.')
+      ? L('🔥 Rắn cuồng nộ: né tia điện, chờ nó choáng (sao quay) rồi đánh dồn!', '🔥 Raging: dodge until it is stunned (stars), then hit hard!')
       : this.isMale
-        ? L(`⚡ Rắn có Giáp Điện (vòng xanh): lưỡi thường chỉ kêu "keng"! GIỮ nút LƯỠI tới khi hiện vòng cam rồi thả (Lưỡi Đạn Nặng). Hoặc lè lưỡi nuốt cầu sét / kim Ong rồi bấm ${spitBtn} nhổ vào Rắn.`, `⚡ The Snake has an Electric Armor (blue ring): normal licks just go "clink"! HOLD TONGUE until the orange ring shows, then release (Heavy Tongue). Or catch an electric ball / bee needle with your tongue and press ${spitBtnEn} to spit it at the Snake.`)
-        : L('⚡ Rắn có Giáp Điện (vòng xanh): lưỡi Ếch Nữ không xuyên được! Bật KHIÊN 🪷 rồi để Ếch Nam nuốt bạn và nhổ thẳng vào Rắn (3 sát thương). Lưỡi bạn vẫn làm Rắn tụ điện chậm lại.', '⚡ The Snake has an Electric Armor (blue ring): the female frog\'s tongue can\'t pierce it! Turn on SHIELD 🪷, then let the male frog swallow you and spit you straight at the Snake (3 damage). Your tongue still slows the Snake down.');
+        ? L('🛡️ Giáp Điện: giữ [TONGUE] tới khi vòng cam đầy rồi thả, hoặc nuốt cầu sét rồi [SPIT].', '🛡️ Electric Armor: hold [TONGUE] until the orange ring is full, or swallow a lightning ball and [SPIT] it.')
+        : L('🛡️ Giáp Điện: bật [SHIELD], để Ếch Nam nuốt bạn rồi [SPIT] vào Rắn!', '🛡️ Electric Armor: turn on [SHIELD], let the boy swallow you and [SPIT] you at it!');
     this.hooks.coach?.(text, 8);
   }
 
@@ -2624,10 +2635,10 @@ export class Game {
     const r = how === 'fly' ? 18 : 15;
     for (let i = 0; i < fo.bees.length; i++) if (alive(fo.bees[i]) && Math.hypot(s.x - fo.bees[i].x, s.y - fo.bees[i].y) < r) return hit('b', i);
     for (let i = 0; i < fo.bflies.length; i++) if (alive(fo.bflies[i]) && Math.hypot(s.x - fo.bflies[i].x, s.y - fo.bflies[i].y) < r + 1) return hit('m', i);
-    const k = fo.snake;
-    if (k && snakeSolidish(k)) {
+    for (const k of fo.snakes) {
+      if (!snakeSolidish(k)) continue;
       const h = snakeHitBox(k);
-      if (s.x > h.x0 && s.x < h.x1 && s.y > h.y0 && s.y < h.y1) hit('k', 0);
+      if (s.x > h.x0 && s.x < h.x1 && s.y > h.y0 && s.y < h.y1) return hit('k', k.i);
     }
   }
 
@@ -2693,8 +2704,8 @@ export class Game {
   private onFoeSnap(s: FoeSnap | null) {
     if (!s || this.room.isHost || !this.foes || s.s !== this.seq) return;
     const r = this.foes.applySnap(s);
-    if (r.hurt && this.foes.snake) {
-      const h = snakeHitBox(this.foes.snake);
+    for (const k of r.hurt) {
+      const h = snakeHitBox(k);
       this.sparks((h.x0 + h.x1) / 2, h.y0 + 18);
     }
   }
@@ -2724,23 +2735,25 @@ export class Game {
         if (this.nearCam(o.x, o.y)) audio.play('pop');
       }
     }
-    const k = fo.snake;
-    if (!k) return;
-    if (k.st !== this.lastSnakeSt) {
-      const prev = this.lastSnakeSt;
-      this.lastSnakeSt = k.st;
+    let last: Snake | null = null;
+    for (const k of fo.snakes) {
+      const prev = this.lastSnakeSt[k.i] ?? KS.Dorm;
+      if (k.st === prev) continue;
+      this.lastSnakeSt[k.i] = k.st;
       const near = this.nearCam(k.x, k.y - 40);
-      if (k.st === KS.Rise && prev === KS.Dorm) audio.play('boss');
+      if (k.st === KS.Rise && prev === KS.Dorm && k.i === 0) audio.play('boss');
       else if ((k.st === KS.Charge || k.st === KS.Rage) && near) audio.play('charge');
-      if ((k.st === KS.Dying || k.st === KS.Gone) && !this.bossDown) this.onBossDown();
+      else if (k.st === KS.Dash && near) audio.play('crack');
+      if (snakeDown(k) && prev !== KS.Dying && prev !== KS.Gone) {
+        last = k;
+        this.snakeDownFx(k);
+      }
     }
+    if (last && fo.bossBeaten && !this.bossDown) this.onBossDown(last);
   }
 
-  /** Hạ được Rắn: hàng rào tắt; Final Boss tan thành mưa ruồi thưởng */
-  private onBossDown() {
-    this.bossDown = true;
-    const k = this.foes.snake;
-    if (!k) return;
+  /** Một con Rắn vừa bị hạ: nổ tia điện */
+  private snakeDownFx(k: Snake) {
     audio.play('boss');
     haptic('heavy');
     for (let n = 0; n < 24; n++) {
@@ -2748,7 +2761,12 @@ export class Game {
       this.particles.push({ x: k.x, y: k.y - 40, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160 - 40, life: 0.8, max: 0.8, kind: 'spark', color: '#FFE45C', size: 3, g: 120 });
     }
     this.hearts(k.x, k.y - 50, 8);
-    if (isBig(k)) {
+  }
+
+  /** Hạ hết Rắn trong phòng: hàng rào tắt; Final Boss tan thành mưa ruồi thưởng */
+  private onBossDown(k: Snake) {
+    this.bossDown = true;
+    if (isFinal(k)) {
       // vị trí tính từ phòng Rắn (giống nhau trên hai máy) để chỉ số ruồi khớp nhau
       const n = 12;
       for (let i = 0; i < n; i++) {
@@ -2777,6 +2795,7 @@ export class Game {
   private updateStatus() {
     const f = this.f;
     const k = this.foes?.snake;
+    const all = this.foes?.snakes ?? [];
     const me = this.centerOf(f.st === FS.Eaten && this.remote.view ? this.remote.view : f);
     const nearBoss = !!k && me.x > k.ax0 - 8 * TILE && me.x < k.ax1 + 2 * TILE;
     const st: HudStatus = {
@@ -2788,7 +2807,17 @@ export class Game {
       shots: f.shots,
       prog: f.flyProg,
       spit: f.st === FS.Normal && (f.holding || f.ammo >= 0),
-      boss: k && nearBoss && k.st !== KS.Dorm && k.st !== KS.Gone ? { hp: k.hp, max: k.max, armor: k.armor, big: isBig(k) } : null,
+      boss:
+        k && nearBoss && k.st !== KS.Dorm && k.st !== KS.Gone
+          ? {
+              hp: all.reduce((a, o) => a + o.hp, 0),
+              max: all.reduce((a, o) => a + o.max, 0),
+              armor: k.armor,
+              heads: headCount(k),
+              left: all.filter((o) => !snakeDown(o)).length,
+              count: all.length,
+            }
+          : null,
     };
     if (st.boss?.armor && !this.armorHinted) {
       this.armorHinted = true;
@@ -2859,21 +2888,46 @@ export class Game {
         tip = s.text;
       }
     }
+    // mỗi biển (kể cả biển cùng nội dung ở màn khác) chỉ hiện một lần
+    const tipOf = (t: string) => `sign:${t}`;
+    if (tip && tip !== this.tip && (this.tutDone.has(tipOf(tip)) || this.tut || this.belly)) tip = null;
+    if (this.tip) {
+      if (!this.tut && !this.belly) this.tipT += dt;
+      else tip = null; // mẹo tại chỗ / dòng nhắc khác lên thay: thôi biển này
+      if (this.tipT >= HINT_SEEN) this.markSeen(tipOf(this.tip));
+      if (!tip && !this.tut && !this.belly && this.tipT < SIGN_HOLD && this.phase === 'play' && this.f.st !== FS.Dead) tip = this.tip;
+    }
     if (tip !== this.tip) {
       this.tip = tip;
+      this.tipT = 0;
       this.hooks.setTip(tip);
     }
-    const belly =
-      this.f.st === FS.Eaten
-        ? L('Bạn đang ở trong miệng người ấy 💚 Bấm NHẢY để thoát', "You're in your partner's mouth 💚 Press JUMP to get out")
+    const f = this.f;
+    const bellyKey =
+      f.st === FS.Eaten ? 'eaten' : f.holding ? 'holding' : f.ammo >= 0 ? 'ammo' : f.floatT > 0 ? (f.rescueFloat ? 'rescue' : 'float') : f.dizzyT > 0 ? 'dizzy' : '';
+    if (bellyKey !== this.bellyKey) {
+      this.bellyKey = bellyKey;
+      this.bellyT = 0;
+    }
+    const fresh = !!bellyKey && (this.bellyT > 0 || !this.tutDone.has(`belly:${bellyKey}`));
+    if (fresh) {
+      this.bellyT += dt;
+      if (this.bellyT >= HINT_SEEN) this.markSeen(`belly:${bellyKey}`);
+    }
+    const belly = !fresh
+      ? null
+      : this.f.st === FS.Eaten
+        ? L('💚 Đang trong miệng người ấy · [JUMP] để thoát', "💚 In your partner's mouth · [JUMP] to get out")
         : this.f.holding
-          ? L(`Đang ngậm người ấy — bấm ${spitBtn} để nhổ ra`, `Holding your partner — press ${spitBtnEn} to spit them out`)
+          ? L('Đang ngậm người ấy · [SPIT] để nhổ', 'Holding your partner · [SPIT] to spit')
           : this.f.ammo >= 0
-            ? L(`Đang ngậm đạn — bấm ${spitBtn} để nhổ ngược vào kẻ địch`, `Holding a shot — press ${spitBtnEn} to spit it back at an enemy`)
-            : this.f.floatT > 0
-              ? L('Đang nổi nhờ Bong Bóng Khí — bấm NHẢY lên bờ ngay!', 'Floating on a bubble — press JUMP to get out now!')
+            ? L('Đang ngậm đạn · [SPIT] vào kẻ địch', 'Holding a shot · [SPIT] it at an enemy')
+            : this.f.rescueFloat
+              ? L('🆘 Chờ người ấy [TONGUE] vớt lên!', '🆘 Wait for your partner to [TONGUE] you out!')
+              : this.f.floatT > 0
+              ? L('🫧 Đang nổi · [JUMP] lên bờ ngay!', '🫧 Floating · [JUMP] out now!')
               : this.f.dizzyT > 0
-                ? L('😵 Mê Muội: trái/phải bị đảo ngược!', '😵 Dizzy: left and right are swapped!')
+                ? L('😵 Mê Muội: trái/phải bị đảo!', '😵 Dizzy: left/right swapped!')
                 : null;
     if (belly !== this.belly) {
       this.belly = belly;
@@ -3097,8 +3151,7 @@ export class Game {
     for (const fl of lv.flies) if (!fl.taken && vis(fl.x, fl.y)) D.drawFly(g, fl, time);
     for (const it of lv.items) if (it.gone <= 0 && vis(it.x, it.y)) F.drawItem(g, it.x, it.y, it.kind, time, this.theme);
     const fo = this.foes;
-    const k = fo.snake;
-    if (k) {
+    for (const k of fo.snakes) {
       if (k.floor > 0) F.drawFloorZap(g, k.ax0, k.ax1, k.y, k.floor, time);
       F.drawSnake(g, k, time, this.theme);
     }
@@ -3110,7 +3163,7 @@ export class Game {
     this.renderLocal(g);
     D.drawWater(g, lv, x0, x1, y0, y1, time);
     for (const s of fo.shots) if (vis(s.x, s.y)) F.drawShot(g, s, time, this.theme);
-    if (k) F.drawSnakeHp(g, k);
+    for (const k of fo.snakes) F.drawSnakeHp(g, k);
     this.renderParticles(g, false);
     this.renderEmotes(g);
     this.renderAim(g);

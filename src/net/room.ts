@@ -299,7 +299,7 @@ export class Room {
   /**
    * Mỗi người tự chọn nhân vật của mình; nhân vật người kia đang dùng thì không chọn được.
    * Phòng luôn 1 Nam 1 Nữ (cần đủ Lưỡi Đạn Nặng + Khiên mới phá được Giáp Điện): chọn trùng giới
-   * với người ấy thì người ấy tự đổi sang bản khác giới cùng kiểu (0↔1 Ếch xanh/hồng, 2↔3 Tròn trai/gái).
+   * với người ấy thì người ấy tự đổi sang bản khác giới cùng kiểu (0↔1 Ếch xanh/hồng, 2↔3 Cà chua trai/gái).
    */
   async setSkin(skin: number) {
     const res = await this.store.transaction(`${this.base}/meta/skins`, (cur) => {

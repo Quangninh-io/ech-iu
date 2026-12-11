@@ -7,7 +7,7 @@ Game platformer co-op cho 2 người (dành cho các cặp đôi), có app iOS/A
 - Lè lưỡi vào **bông hoa** để đu qua bãi gai.
 - **Đứng lên đầu nhau** để với tới chỗ cao, **giữ nút** để mở cổng / bắc cầu cho nhau.
 - 10 màn theo 10 giai đoạn tình yêu: Làm quen → Thân thiết → Tán tỉnh → Mập mờ → Mới yêu → Cãi nhau → Thấu hiểu → Làm lành → Đồng hành → Về nhà.
-- Kẻ phá đám Tiểu Tam Ong (phi kim), Tiểu Tam Bướm (phấn đảo phím), Rắn Điện (Boss từ màn 3, Final Boss 3 đầu ở màn 10).
+- Kẻ phá đám Tiểu Tam Ong (phi kim), Tiểu Tam Bướm (phấn đảo phím), Rắn Điện (Boss từ màn 3, màn 8 có 3 con, màn 9 Rắn 3 đầu, Final Boss 5 đầu ở màn 10).
 - Kỹ năng: Ếch Nam bắn Lưỡi Đạn Nặng và nuốt–nhổ ngược đạn; Ếch Nữ lưỡi dài và Khiên Bông Sen; Combo Đạn Tình Yêu.
 - Vật phẩm: Bọ Cánh Cứng, Bong Bóng Khí, Đom Đóm Cách Điện. Chi tiết ở `MO_TA.md`.
 - Ăn ruồi, điểm hồi sinh, biểu cảm (❤️ 😘 😆 😤 🆘), hiển thị ping.

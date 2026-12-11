@@ -433,15 +433,18 @@ input.code {
   top: calc(56px + var(--safe-t));
   transform: translateX(-50%);
   max-width: min(560px, 70vw);
-  background: rgba(255, 255, 255, 0.95);
-  border: 2.5px solid var(--ink);
+  /* nền trong suốt + làm mờ: vẫn thấy nhân vật và cảnh phía sau */
+  background: rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border: 2.5px solid rgba(58, 38, 24, 0.75);
   border-radius: 16px;
   padding: 5px 14px;
   font-weight: 700;
   font-size: 15px;
   line-height: 1.3;
   text-align: center;
-  box-shadow: 0 3px 0 var(--ink);
+  text-shadow: 0 0 4px #fff, 0 0 4px #fff;
   pointer-events: none;
   transition: opacity 0.2s, transform 0.2s;
 }
@@ -450,7 +453,7 @@ input.code {
   transform: translateX(-50%) translateY(-6px);
 }
 .tip.belly {
-  background: #ffe3ec;
+  background: rgba(255, 227, 236, 0.62);
 }
 
 .emote-bar {
@@ -652,7 +655,8 @@ body.show-touch .controls {
     transform: rotate(-90deg);
   }
 }
-@media (orientation: portrait) and (pointer: coarse) {
+/* chỉ nhắc xoay khi màn hình dọc hẳn; màn vuông của máy gập lúc mở (1:1, 4:5) vẫn chơi được */
+@media (max-aspect-ratio: 3/4) and (pointer: coarse) {
   body.in-game #rotate {
     display: flex;
   }
@@ -1054,9 +1058,8 @@ body.boss-on .tip {
 
 /* ---------- Gợi ý trong trận (đánh vào Giáp Điện...) ---------- */
 .tip.coach {
-  background: #fff4c2;
+  background: rgba(255, 244, 194, 0.66);
   border-color: #b07a00;
-  box-shadow: 0 3px 0 #b07a00;
   font-size: 14px;
   max-width: min(640px, 80vw);
   animation: coach-pop 0.35s ease-out;
@@ -1077,7 +1080,12 @@ body.boss-on .tip {
 .overlay.guide-overlay {
   position: fixed;
   z-index: 200;
+  background: rgba(58, 38, 24, 0.22);
   padding: calc(8px + var(--safe-t, 0px)) calc(10px + var(--safe-r, 0px)) 8px calc(10px + var(--safe-l, 0px));
+}
+/* mở từ menu tạm dừng: giấu menu đi để thấy cảnh game sau bảng trong suốt */
+body:has(.guide-overlay) #pause-overlay {
+  visibility: hidden;
 }
 .overlay .card.guide-card {
   width: min(760px, 100%);
@@ -1087,6 +1095,9 @@ body.boss-on .tip {
   gap: 8px;
   padding: 10px 14px 12px;
   text-align: left;
+  background: rgba(255, 248, 239, 0.66);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 .g-tabs {
   display: flex;
@@ -1137,18 +1148,18 @@ body.boss-on .tip {
 .g-table th,
 .g-table td {
   vertical-align: top;
-  background: #fff8ef;
-  border: 2px solid var(--ink);
+  background: rgba(255, 248, 239, 0.56);
+  border: 2px solid rgba(58, 38, 24, 0.7);
   border-radius: 10px;
   padding: 6px 8px;
   font-size: 13px;
 }
 .g-table th {
   text-align: center;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.6);
 }
 .g-table td[colspan] {
-  background: #ffe3ec;
+  background: rgba(255, 227, 236, 0.62);
 }
 .g-av {
   width: 34px;
@@ -1198,15 +1209,21 @@ body.boss-on .tip {
   bottom: calc(10px + var(--safe-b));
   transform: translateX(-50%);
   width: max-content;
-  max-width: min(600px, 50vw);
-  background: #fff;
+  /* chừa chỗ cho nút ◀ ▶ bên trái và nút LƯỠI bên phải */
+  max-width: min(600px, calc(100vw - 2 * (204px + max(var(--safe-l, 0px), var(--safe-r, 0px)))));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   border: 3px solid #ff6f9c;
   border-radius: 16px;
-  padding: 16px 34px 8px 14px;
+  padding: 14px 36px 8px 12px;
+  text-shadow: 0 0 4px #fff, 0 0 4px #fff;
   font-weight: 700;
   font-size: 13.5px;
   line-height: 1.33;
-  box-shadow: 0 4px 0 #d9577c;
   animation: tut-in 0.35s ease-out;
   z-index: 3;
 }
@@ -1225,6 +1242,7 @@ body.boss-on .tip {
   border-radius: 10px;
   border: 2px solid var(--ink);
   white-space: nowrap;
+  text-shadow: none;
 }
 #tutor-x {
   position: absolute;
@@ -1437,4 +1455,94 @@ body.boss-on .tip {
 .set-ver {
   margin: 2px 0 0;
   font-size: 12px;
+}
+
+/* ---------- Nút mẫu trong câu gợi ý (màu giống nút thật) ---------- */
+.kbtn {
+  display: inline-block;
+  padding: 1px 7px;
+  margin: 1px 1px;
+  border: 2px solid rgba(58, 38, 24, 0.75);
+  border-radius: 999px;
+  font-size: 0.86em;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-shadow: none;
+  vertical-align: baseline;
+}
+.kbtn small {
+  font-size: 0.82em;
+  opacity: 0.7;
+}
+.k-move {
+  background: #fff8ef;
+}
+.k-jump {
+  background: #a6d47f;
+}
+.k-tongue {
+  background: #ff8fae;
+}
+.k-spit {
+  background: #82c8ff;
+}
+.k-skill {
+  background: #ffc4de;
+}
+.k-shoot {
+  background: #ffe27a;
+}
+/* nút tròn mẫu bên trái mẹo lần đầu */
+.tut-sample {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(58, 38, 24, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  font-style: normal;
+  font-weight: 800;
+  text-shadow: none;
+  animation: tut-pulse 1s ease-in-out infinite;
+}
+.tut-sample.k-move {
+  font-size: 13px;
+}
+.tut-sample.still {
+  animation: none;
+}
+.tut-sample.hide {
+  display: none;
+}
+/* thanh 6 nút mẫu trong mục Điều khiển */
+.g-demo-bar {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.g-demo-bar > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border: 2px solid rgba(58, 38, 24, 0.35);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.52);
+  font-size: 11px;
+  line-height: 1.2;
+}
+.g-demo-bar b {
+  font-size: 12px;
+}
+@media (max-width: 520px) {
+  .g-demo-bar {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }

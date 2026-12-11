@@ -1,19 +1,56 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 52" width="216" height="208" fill="none">
-<ellipse cx="19.5" cy="48.4" rx="4.8" ry="3.1" fill="#86AD7F" stroke="#262626" stroke-width="2"/>
-<ellipse cx="33.5" cy="48.4" rx="4.8" ry="3.1" fill="#86AD7F" stroke="#262626" stroke-width="2"/>
-<ellipse cx="5.8" cy="32.5" rx="3.6" ry="4.8" transform="rotate(20 5.8 32.5)" fill="#86AD7F" stroke="#262626" stroke-width="2"/>
-<ellipse cx="48.4" cy="31.5" rx="3.6" ry="4.8" transform="rotate(-20 48.4 31.5)" fill="#86AD7F" stroke="#262626" stroke-width="2"/>
-<ellipse cx="27" cy="27" rx="22.6" ry="21.2" fill="#86AD7F" stroke="#262626" stroke-width="2.3"/>
-<ellipse cx="17.5" cy="14.5" rx="8" ry="4.2" transform="rotate(-28 17.5 14.5)" fill="#fff" opacity=".14"/>
-<path d="M12 40 Q27 49 42 40" stroke="#000" stroke-opacity=".08" stroke-width="5" stroke-linecap="round"/>
-<path d="M27.5 6.3 C27.3 3 25.3 1.6 22.6 2.2" stroke="#262626" stroke-width="2.6" stroke-linecap="round"/>
-<g transform="rotate(-14 37.5 8.5)"><path d="M37.5 8.5 L31.6 4.6 Q30.2 8.5 31.6 12.4 Z" fill="#F48FB1" stroke="#262626" stroke-width="1.5" stroke-linejoin="round"/><path d="M37.5 8.5 L43.4 4.6 Q44.8 8.5 43.4 12.4 Z" fill="#F48FB1" stroke="#262626" stroke-width="1.5" stroke-linejoin="round"/><circle cx="37.5" cy="8.5" r="2.1" fill="#E5679A" stroke="#262626" stroke-width="1.3"/></g>
-<path d="M20.9 22.3 Q23.6 18.2 26.3 22.3" stroke="#262626" stroke-width="2.1" stroke-linecap="round"/>
-<path d="M31.7 22.3 Q34.4 18.2 37.1 22.3" stroke="#262626" stroke-width="2.1" stroke-linecap="round"/>
-<ellipse cx="19.4" cy="27.6" rx="3" ry="1.9" fill="#F48FB1" opacity=".75"/><ellipse cx="39.6" cy="27.6" rx="3" ry="1.9" fill="#F48FB1" opacity=".75"/>
-<ellipse cx="29.3" cy="25.4" rx="1.7" ry="1.2" fill="#262626"/>
-<path d="M23.8 29.5 Q29.3 30.5 34.8 29.5 Q34.4 34.9 29.3 35.2 Q24.2 34.9 23.8 29.5Z" fill="#fff"/>
-<path d="M24.6 31.9 Q29.3 32.9 34 31.9" stroke="#B9B9B9" stroke-width=".75" stroke-linecap="round"/>
-<path d="M26.6 29.9 V34.4 M29.3 30 V35 M32 29.9 V34.4" stroke="#C9C9C9" stroke-width=".7"/>
-<path d="M23.8 29.5 Q29.3 30.5 34.8 29.5 Q34.4 34.9 29.3 35.2 Q24.2 34.9 23.8 29.5Z" stroke="#262626" stroke-width="1.6" stroke-linejoin="round"/>
+<defs>
+<radialGradient id="tomatoGirlGrad" cx="36%" cy="28%" r="72%">
+  <stop offset="0%" stop-color="#FF7B6B"/>
+  <stop offset="52%" stop-color="#EE4B3E"/>
+  <stop offset="100%" stop-color="#C92E26"/>
+</radialGradient>
+<radialGradient id="girlEyeGrad" cx="56%" cy="62%" r="68%">
+  <stop offset="0%" stop-color="#160B14"/>
+  <stop offset="55%" stop-color="#241121"/>
+  <stop offset="82%" stop-color="#562850"/>
+  <stop offset="100%" stop-color="#85437B"/>
+</radialGradient>
+<linearGradient id="girlEyeGlow" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#FFFFFF"/>
+  <stop offset="100%" stop-color="#F8BBD0"/>
+</linearGradient>
+</defs>
+<ellipse cx="19.5" cy="48.2" rx="4.8" ry="3.0" fill="#E04338" stroke="#262626" stroke-width="2"/>
+<ellipse cx="34.5" cy="48.2" rx="4.8" ry="3.0" fill="#E04338" stroke="#262626" stroke-width="2"/>
+<ellipse cx="5.8" cy="32.8" rx="3.4" ry="4.5" transform="rotate(20 5.8 32.8)" fill="#E04338" stroke="#262626" stroke-width="2"/>
+<ellipse cx="48.2" cy="32.8" rx="3.4" ry="4.5" transform="rotate(-20 48.2 32.8)" fill="#E04338" stroke="#262626" stroke-width="2"/>
+<path d="M27 10.4 C31.5 9.2 39.8 10.2 44.8 16.0 C48.8 20.6 49.4 28.0 47.6 35.0 C45.4 43.0 37.2 47.2 27 47.2 C16.8 47.2 8.6 43.0 6.4 35.0 C4.6 28.0 5.2 20.6 9.2 16.0 C14.2 10.2 22.5 9.2 27 10.4 Z" fill="url(#tomatoGirlGrad)" stroke="#262626" stroke-width="2.3"/>
+<ellipse cx="16.2" cy="18.2" rx="6.2" ry="3.0" transform="rotate(-30 16.2 18.2)" fill="#fff" opacity=".28"/>
+<circle cx="11.6" cy="23.2" r="1.15" fill="#fff" opacity=".24"/>
+<path d="M13 40.2 Q27 48.0 41 40.2" stroke="#000" stroke-opacity=".12" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M27 8.4 C24.2 7.8 18.6 8.2 15.2 10.8 C18.2 11.4 20.6 11.8 21.8 11.6 C20.4 13.0 19.8 14.2 20.6 14.8 C22.8 14.0 25.0 12.6 26.2 11.8 C26.6 13.2 27.0 14.6 27.4 14.6 C27.8 14.6 28.2 13.2 28.6 11.8 C29.8 12.6 32.0 14.0 34.2 14.8 C35.0 14.2 34.4 13.0 33.0 11.6 C34.2 11.8 36.6 11.4 39.6 10.8 C36.2 8.2 30.6 7.8 27 8.4 Z" fill="#58B957" stroke="#262626" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M25.8 9.2 C25.6 6.2 24.4 4.0 22.0 3.2 C21.2 2.9 21.6 1.7 22.6 1.8 C25.8 2.2 28.0 5.2 28.2 9.2 Z" fill="#4CA64B" stroke="#262626" stroke-width="1.5" stroke-linejoin="round"/>
+<g transform="rotate(-14 39.2 9.6)"><path d="M39.2 9.6 L33.7 6.0 Q32.4 9.6 33.7 13.2 Z" fill="#FF9EC4" stroke="#262626" stroke-width="1.5" stroke-linejoin="round"/><path d="M39.2 9.6 L44.7 6.0 Q46.0 9.6 44.7 13.2 Z" fill="#FF9EC4" stroke="#262626" stroke-width="1.5" stroke-linejoin="round"/><circle cx="39.2" cy="9.6" r="2.0" fill="#F06292" stroke="#262626" stroke-width="1.3"/></g>
+<g id="girl-left-eye">
+  <path d="M19.4 19.8 L17.7 18.5 M18.9 21.2 L17.4 20.5" stroke="#262626" stroke-width="1.2" stroke-linecap="round"/>
+  <ellipse cx="22.8" cy="22.4" rx="3.9" ry="4.2" fill="url(#girlEyeGrad)" stroke="#262626" stroke-width="0.8"/>
+  <path d="M20.1 24.2 Q22.8 26.5 25.5 24.2 Q22.8 25.4 20.1 24.2 Z" fill="url(#girlEyeGlow)" opacity="0.85"/>
+  <ellipse cx="21.4" cy="20.8" rx="1.5" ry="1.2" transform="rotate(-24 21.4 20.8)" fill="#FFFFFF"/>
+  <circle cx="24.4" cy="23.8" r="0.75" fill="#FFFFFF" opacity="0.95"/>
+  <circle cx="24.5" cy="20.6" r="0.38" fill="#FFFFFF" opacity="0.9"/>
+  <path d="M20.1 18.75 Q20.1 19.65 21.0 19.65 Q20.1 19.65 20.1 20.55 Q20.1 19.65 19.2 19.65 Q20.1 19.65 20.1 18.75 Z" fill="#FFFFFF"/>
+</g>
+<g id="girl-right-eye">
+  <path d="M38.2 19.8 L39.9 18.5 M38.7 21.2 L40.2 20.5" stroke="#262626" stroke-width="1.2" stroke-linecap="round"/>
+  <ellipse cx="34.8" cy="22.4" rx="3.9" ry="4.2" fill="url(#girlEyeGrad)" stroke="#262626" stroke-width="0.8"/>
+  <path d="M32.1 24.2 Q34.8 26.5 37.5 24.2 Q34.8 25.4 32.1 24.2 Z" fill="url(#girlEyeGlow)" opacity="0.85"/>
+  <ellipse cx="33.4" cy="20.8" rx="1.5" ry="1.2" transform="rotate(-24 33.4 20.8)" fill="#FFFFFF"/>
+  <circle cx="36.4" cy="23.8" r="0.75" fill="#FFFFFF" opacity="0.95"/>
+  <circle cx="36.5" cy="20.6" r="0.38" fill="#FFFFFF" opacity="0.9"/>
+  <path d="M32.1 18.75 Q32.1 19.65 33.0 19.65 Q32.1 19.65 32.1 20.55 Q32.1 19.65 31.2 19.65 Q32.1 19.65 32.1 18.75 Z" fill="#FFFFFF"/>
+</g>
+<ellipse cx="17.8" cy="29.0" rx="2.9" ry="1.65" fill="#FFB3C6" opacity="0.65"/>
+<ellipse cx="39.8" cy="29.0" rx="2.9" ry="1.65" fill="#FFB3C6" opacity="0.65"/>
+<ellipse cx="28.8" cy="27.2" rx="1.4" ry="1.0" fill="#262626"/>
+<g id="girl-pout-mouth">
+  <path d="M27.4 30.8 C31.1 30.1 31.9 32.2 29.1 32.9 C32.1 33.4 31.3 35.7 27.5 35.0 Q26.3 32.9 27.4 30.8 Z" fill="#FF8FB1" opacity="0.95"/>
+  <path d="M27.4 30.8 C31.1 30.1 31.9 32.2 29.1 32.9 C32.1 33.4 31.3 35.7 27.5 35.0" stroke="#262626" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <ellipse cx="28.4" cy="33.9" rx="0.6" ry="0.36" transform="rotate(-15 28.4 33.9)" fill="#FFEAF2" opacity="0.95"/>
+</g>
 </svg>

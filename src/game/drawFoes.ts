@@ -1,10 +1,10 @@
 /** Vẽ kẻ phá đám, đạn, vật phẩm và các hiệu ứng kỹ năng (toạ độ thế giới). */
 import { TILE } from './constants';
 import { IT } from './level';
-import { BEE, BFLY, SNAKE, SNAKE3, type LayerSprite } from './sprites';
+import { BEE, BFLY, SNAKE, SNAKE3, SNAKE5, type LayerSprite } from './sprites';
 import { PAL } from './tiles';
 import { heartPath, drawFly } from './draw';
-import { BS, KS, SH, COL_WARN, columnLive, isBig, type Flyer, type Shot, type Snake } from './foes';
+import { BS, KS, SH, COL_WARN, columnLive, DASH, isBig, isFinal, snakeMouths, type Flyer, type Shot, type Snake } from './foes';
 
 type C = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
@@ -119,7 +119,7 @@ function star(g: C, x: number, y: number, r: number) {
 // ---------------- Rắn Điện ----------------
 export function drawSnake(g: C, k: Snake, time: number, theme: number) {
   if (k.st === KS.Dorm || k.st === KS.Gone) return;
-  const spr = isBig(k) ? SNAKE3 : SNAKE;
+  const spr = isFinal(k) ? SNAKE5 : isBig(k) ? SNAKE3 : SNAKE;
   if (!spr) return;
   const charging = k.st === KS.Charge || k.st === KS.Rage;
   const img = charging && Math.floor(time * 14) % 3 !== 0 ? spr.zap : spr.calm;
@@ -138,13 +138,35 @@ export function drawSnake(g: C, k: Snake, time: number, theme: number) {
   const f = k.lenV;
   const top = 1 - SNAKE_BASE;
   const hh = h * (SNAKE_BASE + top * f);
-  const shake = charging ? Math.sin(time * 60) * 0.8 : k.st === KS.Dying ? Math.sin(time * 40) * 2 : 0;
+  // lướt bất ngờ: rùng mình lấy đà rồi nghiêng người lao đi, kéo theo vệt bụi
+  const dashing = k.st === KS.Dash;
+  const running = dashing && k.t <= DASH.run;
+  const shake = dashing && !running ? Math.sin(time * 70) * 2.2 : charging ? Math.sin(time * 60) * 0.8 : k.st === KS.Dying ? Math.sin(time * 40) * 2 : 0;
+  const mv = lastKX.get(k) ?? { x: k.x, v: 0 };
+  mv.v += (k.x - mv.x - mv.v) * 0.3;
+  mv.x = k.x;
+  lastKX.set(k, mv);
+  if (dashing) {
+    const n = running ? 5 : 2;
+    const dir = running ? Math.sign(mv.v) : 0;
+    g.fillStyle = 'rgba(255,255,255,0.75)';
+    for (let i = 0; i < n; i++) {
+      const q = (time * 3 + i / n) % 1;
+      g.globalAlpha = 1 - q;
+      g.beginPath();
+      g.arc(k.x - dir * (20 + i * 12 + q * 18) + (dir ? 0 : (i ? 1 : -1) * (24 + q * 16)), k.y - 4 - q * 8, 3 + q * 4, 0, TAU);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  const lean = running ? Math.max(-1, Math.min(1, mv.v / 3)) * 0.16 : 0;
   g.save();
   // cắt phần chìm dưới đất
   g.beginPath();
   g.rect(k.x - w, k.y - hh - 60, w * 2, hh + 60 + 3);
   g.clip();
   g.translate(k.x + shake, k.y + sink * hh * 0.95);
+  if (lean) g.transform(1, 0, -lean, 1, 0, 0);
   if (k.hurtT > 0 && Math.floor(time * 30) % 2) alpha *= 0.45;
   g.globalAlpha = alpha;
   // giáp điện
@@ -184,18 +206,19 @@ export function drawSnake(g: C, k: Snake, time: number, theme: number) {
     }
   }
   if (charging) {
-    // tụ điện: quầng vàng quanh miệng
-    const mx = isBig(k) ? 0 : k.face * 26,
-      my = (isBig(k) ? -56 : -52) * f;
-    const r = 6 + (Math.sin(time * 25) * 0.5 + 0.5) * 6;
-    const rg = g.createRadialGradient(mx, my, 1, mx, my, r * 2.2);
-    rg.addColorStop(0, 'rgba(255,250,200,0.95)');
-    rg.addColorStop(0.4, 'rgba(255,214,80,0.7)');
-    rg.addColorStop(1, 'rgba(255,120,60,0)');
-    g.fillStyle = rg;
-    g.beginPath();
-    g.arc(mx, my, r * 2.2, 0, TAU);
-    g.fill();
+    // tụ điện: quầng vàng quanh mọi cái miệng
+    snakeMouths(k).forEach(([mx, dy], i) => {
+      const my = -dy * f;
+      const r = (6 + (Math.sin(time * 25 + i * 1.3) * 0.5 + 0.5) * 6) * (i ? 0.75 : 1);
+      const rg = g.createRadialGradient(mx, my, 1, mx, my, r * 2.2);
+      rg.addColorStop(0, 'rgba(255,250,200,0.95)');
+      rg.addColorStop(0.4, 'rgba(255,214,80,0.7)');
+      rg.addColorStop(1, 'rgba(255,120,60,0)');
+      g.fillStyle = rg;
+      g.beginPath();
+      g.arc(mx, my, r * 2.2, 0, TAU);
+      g.fill();
+    });
   }
   if (k.slowT > 0) {
     g.strokeStyle = 'rgba(160,200,255,0.8)';
@@ -207,15 +230,32 @@ export function drawSnake(g: C, k: Snake, time: number, theme: number) {
     g.setLineDash([]);
   }
   g.restore();
-  if (k.st === KS.Stun || k.st === KS.Over) stars(g, k.x + (isBig(k) ? 0 : k.face * 18), k.y - (isBig(k) ? 80 : 74) * f, time, 11);
+  if (k.st === KS.Stun || k.st === KS.Over) stars(g, k.x + (isBig(k) ? 0 : k.face * 18), k.y - (isFinal(k) ? 92 : isBig(k) ? 80 : 74) * f, time, 11);
 }
+/** vị trí khung hình trước và vận tốc đã làm mượt, để biết đang lướt về phía nào */
+const lastKX = new WeakMap<Snake, { x: number; v: number }>();
 /** phần dưới ảnh Rắn (tổ, khúc cuộn) không co giãn khi vươn cổ */
 const SNAKE_BASE = 0.3;
 
 /** Dây đèn Giáng sinh quấn quanh cổ Rắn */
 function stringLights(g: C, k: Snake, w: number, h: number, time: number, flip: boolean) {
   const cols = ['#FF5A5A', '#FFD45C', '#6FD3FF', '#8BE07A'];
-  const pts: [number, number][] = isBig(k)
+  const pts: [number, number][] = isFinal(k)
+    ? [
+        [-0.04, -0.6],
+        [0.04, -0.52],
+        [-0.04, -0.42],
+        [0.04, -0.33],
+        [-0.13, -0.52],
+        [-0.09, -0.36],
+        [0.13, -0.52],
+        [0.09, -0.36],
+        [-0.22, -0.34],
+        [-0.14, -0.26],
+        [0.22, -0.34],
+        [0.14, -0.26],
+      ]
+    : isBig(k)
     ? [
         [-0.06, -0.55],
         [0.06, -0.48],
@@ -251,7 +291,7 @@ function stringLights(g: C, k: Snake, w: number, h: number, time: number, flip: 
 /** Thanh máu Rắn vẽ trên đầu (ngoài HUD) */
 export function drawSnakeHp(g: C, k: Snake) {
   if (k.st === KS.Dorm || k.st === KS.Gone || k.st === KS.Dying) return;
-  const y = k.y - (isBig(k) ? 98 : 90) * (SNAKE_BASE + (1 - SNAKE_BASE) * k.lenV);
+  const y = k.y - (isFinal(k) ? 106 : isBig(k) ? 98 : 90) * (SNAKE_BASE + (1 - SNAKE_BASE) * k.lenV);
   const w = Math.min(70, 10 + k.max * 5);
   g.fillStyle = 'rgba(255,255,255,0.85)';
   g.strokeStyle = OUT;

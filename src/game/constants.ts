@@ -29,7 +29,8 @@ export const TONGUE = {
   reel: 1050,
   pull: 640,
   spit: 720,
-  grabRadius: 17,
+  /** đầu lưỡi cách tâm người ấy bấy nhiêu px là đớp được (chạm vào mép người là dính) */
+  grabRadius: 20,
   hookRadius: 16,
 };
 
@@ -63,9 +64,9 @@ export enum TS {
  */
 export const SKINS = [
   { id: 'green', name: 'Ếch xanh', en: 'Green Frog', color: '#5CB85C', dark: '#3E8E41', mouth: { x: 4, y: -20 }, male: true },
-  { id: 'pink', name: 'Ếch hồng', en: 'Pink Frog', color: '#FBB4CD', dark: '#E0719A', mouth: { x: 4, y: -20 }, male: false },
-  { id: 'round-boy', name: 'Tròn trai', en: 'Round Boy', color: '#7F9682', dark: '#56695A', mouth: { x: 2, y: -13 }, male: true },
-  { id: 'round-girl', name: 'Tròn gái', en: 'Round Girl', color: '#86AD7F', dark: '#E07FA6', mouth: { x: 2, y: -13 }, male: false },
+  { id: 'pink', name: 'Ếch hồng', en: 'Pink Frog', color: '#FBB4CD', dark: '#E06D97', mouth: { x: 4, y: -20 }, male: false },
+  { id: 'round-boy', name: 'Cà chua trai', en: 'Tomato Boy', color: '#E53E32', dark: '#BA251E', mouth: { x: 2, y: -13 }, male: true },
+  { id: 'round-girl', name: 'Cà chua gái', en: 'Tomato Girl', color: '#EE4B3E', dark: '#E05688', mouth: { x: 2, y: -13 }, male: false },
 ];
 
 /** Kỹ năng riêng */

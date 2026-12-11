@@ -4,7 +4,7 @@
 | --- | --- |
 | Bundle ID | `com.mkeyio.echiu` |
 | Team ID | `YB7A63H9Q7` (Xcode ký tự động) |
-| Phiên bản | **1.1.0**, build **12** (giống Android: versionName 1.1.0, versionCode 12) |
+| Phiên bản | **1.1.0**, build **14** (giống Android: versionName 1.1.0, versionCode 14) |
 | Thiết bị | **Chỉ iPhone** (`TARGETED_DEVICE_FAMILY = 1`), xoay ngang, iOS 16 trở lên. Không cần ảnh iPad |
 | SKU (tự đặt, không hiện ra ngoài) | `echiu-ios` |
 | AdMob App ID iOS | `ca-app-pub-8815134751595743~9520515682` (đã gắn trong `Info.plist`) |
@@ -36,7 +36,7 @@
    npx cap open ios
    ```
 2. Trong Xcode, ô chọn máy ở thanh trên cùng chọn **Any iOS Device (arm64)**.
-3. Kiểm tra **App → General → Identity**: Version `1.1.0`, Build `12`. Mỗi lần tải lên App Store Connect, **Build phải lớn hơn lần trước**.
+3. Kiểm tra **App → General → Identity**: Version `1.1.0`, Build `14`. Mỗi lần tải lên App Store Connect, **Build phải lớn hơn lần trước**.
 4. **Product → Archive**. Xong sẽ mở cửa sổ Organizer.
 5. Chọn bản vừa archive → **Distribute App** → **App Store Connect** → **Distribute**. Cứ để mặc định, Xcode tự ký và tải lên.
 6. Khoảng 10–30 phút sau, bản build hiện trong App Store Connect → app → tab **TestFlight**. Apple gửi email khi xử lý xong.
@@ -126,18 +126,21 @@ Không tích: Health & Fitness, Financial Info, Precise Location, Email, Phone, 
 
 ## 6. Trang phiên bản 1.1.0 (iOS App → 1.1.0 Prepare for Submission)
 
-Điền bản **English (U.S.)** trước. Rồi bấm ô ngôn ngữ ở góc trên phải → **Add Language → Vietnamese** → dán bản tiếng Việt. Ảnh chụp dùng chung cho cả hai ngôn ngữ, chỉ cần tải lên một lần.
+Điền bản **English (U.S.)** trước. Rồi bấm ô ngôn ngữ ở góc trên phải → **Add Language → Vietnamese** → dán bản tiếng Việt. Ảnh chụp có riêng bộ tiếng Anh và tiếng Việt, tải bộ nào vào đúng ngôn ngữ đó.
 
 ### 6.1 Ảnh chụp màn hình
 
 | Mục | Yêu cầu | File |
 | --- | --- | --- |
-| iPhone 6.9" Display | 1–10 ảnh **2796 × 1290** (xoay ngang). Chụp thẳng trên iPhone 16 Plus là đúng cỡ này | `docs/image/ios/iphone/` *(chưa làm)* |
+| Ô nhận 2556 × 1179 | 1–10 ảnh, xoay ngang | `docs/image/ios/iphone/en/` và `.../vi/` ✅ |
+| iPhone 6.5" (ô nhận 2778 × 1284) | 1–10 ảnh, xoay ngang | `docs/image/ios/iphone-6.5/en/` và `.../vi/` ✅ |
+| iPhone 6.9" (ô nhận 2796 × 1290) | 1–10 ảnh, xoay ngang | `docs/image/ios/iphone-6.9/en/` và `.../vi/` ✅ |
+| Search result | 3840 × 2560 | `docs/image/ios/search/` ✅ (bản `en` và `vi`) |
 | iPad | Không cần, app chỉ chạy trên iPhone | |
 
-Apple chỉ bắt buộc **một bộ ảnh iPhone** (6.9" hoặc 6.5"). Các cỡ màn hình nhỏ hơn tự dùng ảnh thu nhỏ từ bộ này.
+Mỗi bộ 8 ảnh. Xem dòng kích thước ghi dưới ô thả ảnh rồi lấy đúng thư mục; sai cỡ thì App Store Connect báo *File dimensions are invalid*. Nếu lúc gửi duyệt Apple đòi ảnh màn hình lớn thì up thêm bộ 6.5" hoặc 6.9".
 
-Nên có 4–6 ảnh: nuốt và nhổ người ấy qua sông, đu hoa qua bãi gai, đứng lên đầu nhau, đánh Rắn Điện, sảnh chọn nhân vật.
+Tải theo thứ tự tên file 01 → 08. Banner 5244 × 2950 ở `docs/image/ios/banner/` để quảng bá, App Store không có ô bắt buộc cho ảnh này.
 
 ### 6.2 🇺🇸 English (U.S.), mặc định
 
@@ -146,11 +149,11 @@ Nên có 4–6 ảnh: nuốt và nhổ người ấy qua sông, đu hoa qua bãi
 Grab your favorite person and hop home together! Swallow, spit and swing across 10 levels, dodge the Bee and the Butterfly, and beat the Electric Snake as a team.
 ```
 
-**Description**
+**Description** (không dùng emoji: App Store Connect báo lỗi *invalid characters*)
 ```
 Magic Tongue is a cute co-op platformer made for two — best played with your partner, your best friend or anyone you love. Each of you controls a little frog, and neither of you can reach home alone.
 
-🐸 A TONGUE FOR EVERYTHING
+A TONGUE FOR EVERYTHING
 • Swallow your partner, then spit them across a wide river or up a tall wall
 • Pull each other up with your tongue, or fish your partner out when they fall in
 • Stick your tongue on a flower and swing over the thorns
@@ -158,27 +161,27 @@ Magic Tongue is a cute co-op platformer made for two — best played with your p
 • Hold a wooden button so your partner can pass the gate or cross the bridge
 • Love Bridges and Twin Gates only open when you stay close together
 
-💞 PLAY TOGETHER, ANYWHERE
+PLAY TOGETHER, ANYWHERE
 • Create a room and send the 4-letter code or a link to your partner
 • Your partner can join from the app or straight from a web browser, no install needed
-• Send emotes ❤️ 😘 😆 😤 🆘 while you play
+• Send cute emotes to each other while you play
 
-🌿 10 LEVELS, 10 STAGES OF LOVE
+10 LEVELS, 10 STAGES OF LOVE
 From "Getting to Know You" all the way to "Coming Home". Share 5 lives per level, collect flies, reach checkpoints and make it home together.
 
-🐝 TROUBLEMAKERS
+TROUBLEMAKERS
 • The Bee and the Butterfly try to come between you
-• The Electric Snake guards the end of each level, and the final boss has three heads
+• The Electric Snake guards the end of each level, and the final boss has five heads
 • Boys and girls have their own skills: the Heavy Tongue shot, or a longer tongue and the Lotus Shield
 • Pick up beetles, air bubbles and fireflies to protect yourselves
 
-✨ AND MORE
+AND MORE
 • 4 cute characters to choose from
 • Classic and Christmas themes
 • Simple touch controls, made for phones held sideways
 • English and Vietnamese
 
-Grab your favorite person, stick out your tongue and hop home together! 💚
+Grab your favorite person, stick out your tongue and hop home together!
 ```
 
 **Keywords** (100/100, không cách sau dấu phẩy; không lặp lại chữ đã có trong tên app)
@@ -214,7 +217,7 @@ Rủ người thương cùng nhảy về nhà! Nuốt, nhổ, đu hoa qua 10 mà
 ```
 Chiếc Lưỡi Thần Kỳ là game đi cảnh dễ thương dành cho hai người, chơi cùng người yêu, bạn thân hay bất kỳ ai bạn thương. Mỗi người điều khiển một chú ếch, và không ai về được tới nhà nếu thiếu người kia.
 
-🐸 CÁI LƯỠI LÀM ĐƯỢC MỌI THỨ
+CÁI LƯỠI LÀM ĐƯỢC MỌI THỨ
 • Nuốt người ấy vào miệng rồi nhổ qua sông rộng hay lên tường cao
 • Lè lưỡi kéo nhau lên chỗ cao, vớt người ấy lên khi lỡ rơi xuống nước
 • Lè lưỡi vào bông hoa để đu qua bãi gai
@@ -222,27 +225,27 @@ Chiếc Lưỡi Thần Kỳ là game đi cảnh dễ thương dành cho hai ngư
 • Giữ nút gỗ để mở cổng, bắc cầu cho người ấy đi qua
 • Cầu Tình Yêu và Cổng Đôi chỉ mở khi hai bạn đi sát bên nhau
 
-💞 CHƠI CÙNG NHAU Ở BẤT CỨ ĐÂU
+CHƠI CÙNG NHAU Ở BẤT CỨ ĐÂU
 • Tạo phòng rồi gửi mã 4 ký tự hoặc đường link cho người ấy
 • Người ấy vào chơi bằng app hoặc ngay trên trình duyệt web, không cần cài đặt
-• Gửi biểu cảm ❤️ 😘 😆 😤 🆘 trong lúc chơi
+• Gửi biểu cảm dễ thương cho nhau trong lúc chơi
 
-🌿 10 MÀN CHƠI, 10 GIAI ĐOẠN CỦA TÌNH YÊU
+10 MÀN CHƠI, 10 GIAI ĐOẠN CỦA TÌNH YÊU
 Từ "Làm quen" tới "Về nhà". Hai bạn dùng chung 5 mạng mỗi màn, ăn ruồi, chạm điểm hồi sinh và cùng nhau về tới nhà.
 
-🐝 KẺ PHÁ ĐÁM
+KẺ PHÁ ĐÁM
 • Tiểu Tam Ong và Bướm tìm cách chia rẽ hai bạn
-• Rắn Điện chặn cuối mỗi màn, trùm cuối có tới ba đầu
+• Rắn Điện chặn cuối mỗi màn, trùm cuối có tới năm đầu
 • Ếch Nam và Ếch Nữ có kỹ năng riêng: Lưỡi Đạn Nặng, hoặc lưỡi dài hơn và Khiên Bông Sen
 • Nhặt Bọ Cánh Cứng, Bong Bóng Khí, Đom Đóm để bảo vệ nhau
 
-✨ VÀ CÒN NỮA
+VÀ CÒN NỮA
 • 4 nhân vật dễ thương để chọn
 • Giao diện Thường và Giáng sinh
 • Điều khiển cảm ứng đơn giản, chơi trên điện thoại xoay ngang
 • Tiếng Việt và tiếng Anh
 
-Rủ người thương, lè lưỡi ra và cùng nhau nhảy về nhà nào! 💚
+Rủ người thương, lè lưỡi ra và cùng nhau nhảy về nhà nào!
 ```
 
 **Từ khoá / Keywords** (94/100)
@@ -254,7 +257,7 @@ Rủ người thương, lè lưỡi ra và cùng nhau nhảy về nhà nào! �
 
 ### 6.4 Build
 
-Ở mục **Build** → **Add Build** → chọn bản `1.1.0 (12)` đã tải lên ở bước 2.
+Ở mục **Build** → **Add Build** → chọn bản `1.1.0 (14)` đã tải lên ở bước 2.
 
 ### 6.5 Thông tin chung của phiên bản
 

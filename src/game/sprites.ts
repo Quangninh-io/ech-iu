@@ -16,6 +16,8 @@ import snakeUrl from '../assets/foe/snake.svg';
 import snakeZapUrl from '../assets/foe/snake-zap.svg';
 import snake3Url from '../assets/foe/snake3.svg';
 import snake3ZapUrl from '../assets/foe/snake3-zap.svg';
+import snake5Url from '../assets/foe/snake5.svg';
+import snake5ZapUrl from '../assets/foe/snake5-zap.svg';
 import beeBackUrl from '../assets/foe/bee-back.svg';
 import beeWingUrl from '../assets/foe/bee-wing.svg';
 import beeFrontUrl from '../assets/foe/bee-front.svg';
@@ -65,7 +67,7 @@ export let SPRITES: SkinSprites[] = [];
 /** đồ trang trí nền Giáng sinh (kích thước theo thế giới) */
 export let XMAS: FrogSprite[] = [];
 
-/** Rắn Điện: một đầu (màn 3–9) và ba đầu (Final Boss). ax/ay: điểm đáy tổ (tỉ lệ theo khung hình) */
+/** Rắn Điện: một đầu (màn 3–8), ba đầu (màn 9) và năm đầu (Final Boss). ax/ay: điểm đáy tổ (tỉ lệ theo khung hình) */
 export interface BossSprite {
   calm: FrogSprite;
   zap: FrogSprite;
@@ -74,6 +76,7 @@ export interface BossSprite {
 }
 export let SNAKE: BossSprite | null = null;
 export let SNAKE3: BossSprite | null = null;
+export let SNAKE5: BossSprite | null = null;
 
 /** Ảnh nhiều lớp cùng khung (để cánh vỗ riêng). k: số px thế giới / 1 đơn vị SVG.
  *  ax/ay: tâm con vật; px/py: trục vỗ cánh (đơn vị SVG). */
@@ -106,14 +109,17 @@ export async function loadSprites() {
     { idle: rb, open: rbo },
     { idle: rg, open: rgo },
   ];
-  const [k1, k1z, k3, k3z] = await Promise.all([
+  const [k1, k1z, k3, k3z, k5, k5z] = await Promise.all([
     make(snakeUrl, 116, 100, -1, 1.3),
     make(snakeZapUrl, 116, 100, -1, 1.3),
     make(snake3Url, 156, 112, -1, 1.2),
     make(snake3ZapUrl, 156, 112, -1, 1.2),
+    make(snake5Url, 196, 126, -1, 1.15),
+    make(snake5ZapUrl, 196, 126, -1, 1.15),
   ]);
   SNAKE = { calm: k1, zap: k1z, ax: 62 / 116, ay: 95 / 100 };
   SNAKE3 = { calm: k3, zap: k3z, ax: 0.5, ay: 106 / 112 };
+  SNAKE5 = { calm: k5, zap: k5z, ax: 0.5, ay: 120 / 126 };
   const BS = 0.7,
     MS = 0.68;
   const [eb, ew, ef, en, mw, mb, mp] = await Promise.all([

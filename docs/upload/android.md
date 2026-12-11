@@ -3,15 +3,14 @@
 | Mục | Giá trị |
 | --- | --- |
 | Tên gói (package name) | `com.mkeyio.echiu` |
-| Phiên bản | **1.0.2**, versionCode **5** |
+| Phiên bản | **1.1.0**, versionCode **14** |
 | File tải lên | `android/app/build/outputs/bundle/release/app-release.aab` |
 | Khoá ký (upload key) | `/Users/ninh/Documents/mkeyio/keystore/Ech Iu/upload-keystore.jks`, mật khẩu ở `key.properties` cùng thư mục, alias `echiu` |
 | SHA-1 của upload key | `AE:3C:00:30:6C:A5:74:D6:F6:CA:FA:D1:F0:33:4D:BC:A4:49:33:AB` |
 | Email hỗ trợ | ninhdevelop.io@gmail.com |
 
-> ⚠️ **Quảng cáo:** tài liệu này viết cho bản **có quảng cáo Google AdMob hiện sau mỗi màn**. Bản 1.0.2 vừa build **chưa có quảng cáo**.
-> - Nên gắn quảng cáo xong rồi build bản mới (versionCode 6) để up.
-> - Nếu vẫn muốn up bản 1.0.2 trước: ở mục 4.2 chọn **"Không có quảng cáo"**, mục 4.6 chọn **"Không dùng mã nhận dạng quảng cáo"**. Khi lên bản có quảng cáo thì đổi lại hai mục đó.
+> ⚠️ Bản này **có quảng cáo AdMob**, nhưng chỉ ở màn hình **Hết mạng**: quảng cáo nhận thưởng để hồi mạng, và quảng cáo xen kẽ khi chơi lại / về sảnh. Không có quảng cáo lúc đang chơi.
+> File `.aab` bản 14 build ngày 11/12/2026 đã có hình ếch mới, trùm cuối mới, chơi được trên màn vuông của máy gập, lưỡi chạm tới là đớp được người ấy ở sông rộng, và mỗi hướng dẫn chỉ hiện một lần.
 
 ---
 
@@ -32,7 +31,7 @@
    - **Tài khoản tổ chức hoặc tài khoản cũ:** vào thẳng **Production → Tạo bản phát hành mới**.
 2. Lần đầu tải lên, Google hỏi về **Play App Signing**. Chọn **Dùng khoá do Google quản lý** (mặc định). Khoá ở trên chỉ là *upload key*; nếu lỡ mất vẫn xin Google đặt lại được.
 3. Kéo file `app-release.aab` vào.
-4. Tên bản phát hành: `1.0.2 (5)`.
+4. Tên bản phát hành: `1.1.0 (14)`.
 5. Ghi chú phát hành:
 
 ```
@@ -53,8 +52,29 @@ Phiên bản đầu tiên! Hai chú ếch lè lưỡi, nuốt, nhổ và đu hoa
 | Mục | Kích thước | File |
 | --- | --- | --- |
 | Biểu tượng ứng dụng | 512 × 512 PNG | `docs/image/logo/logo-512.png` ✅ |
-| Hình ảnh nổi bật (banner) | 1024 × 500 | `docs/image/android/banner/` *(chưa làm, bước 10)* |
-| Ảnh chụp điện thoại | 2–8 ảnh, xoay ngang | `docs/image/android/capture/` *(chưa làm, bước 8–9)* |
+| Hình ảnh nổi bật (banner) | 1024 × 500 | `docs/image/android/banner/` ✅ (bản `en` và `vi`) |
+| Ảnh chụp điện thoại | 2–8 ảnh, xoay ngang | `docs/image/android/capture/en/` và `.../vi/` ✅ (mỗi bộ 8 ảnh 1920 × 1080) |
+| Ảnh chụp thiết bị gập | 3–8 ảnh, xem bảng bên dưới | `docs/image/android/fold/en/` và `.../vi/` ✅ (mỗi bộ 7 ảnh) |
+
+#### Ảnh chụp cho thiết bị gập (foldable)
+
+Google yêu cầu 3–8 ảnh, PNG hoặc JPEG, mỗi ảnh tối đa 8 MB, mỗi cạnh từ 960 đến 3.840 px. Trong đó **bắt buộc đủ 3 loại**: màn hình mở 1:1, màn hình mở 4:3, màn hình ngoài theo chiều dọc 10:16 khi gập máy. Ảnh thêm chỉ được dùng các tỷ lệ 4:3, 3:4, 16:10, 10:16, 1:1, 16:9, 9:16.
+
+Tải lên theo thứ tự số ở đầu tên file. Ba ảnh đầu đã đủ 3 loại bắt buộc. Bản tiếng Việt có thêm đuôi `-vi`.
+
+| File | Tỷ lệ | Kích thước | Nội dung |
+| --- | --- | --- | --- |
+| `01-open-1x1-love-bridge` | 1:1, **bắt buộc** | 1800 × 1800 | Cầu Tình Yêu |
+| `02-open-4x3-final-boss` | 4:3, **bắt buộc** | 1920 × 1440 | Trùm cuối Rắn Điện 5 đầu |
+| `03-folded-10x16` | 10:16 dọc, **bắt buộc** | 1200 × 1920 | Tên game và 2 ảnh chơi thật |
+| `04-open-1x1-head-stand` | 1:1 | 1800 × 1800 | Đứng lên đầu nhau |
+| `05-open-4x3-swallow-spit` | 4:3 | 1920 × 1440 | Nhổ người ấy qua sông |
+| `06-open-4x3-volt-snake` | 4:3 | 1920 × 1440 | Đánh Rắn Điện |
+| `07-open-4x3-christmas` | 4:3 | 1920 × 1440 | Giao diện Giáng sinh |
+
+- Trang thông tin tiếng Anh dùng bộ `en/`, tiếng Việt dùng bộ `vi/`.
+- Game khoá màn hình ngang nên không có màn hình dọc thật. Ảnh 10:16 là ảnh ghép từ hai ảnh chơi thật. Nếu Google từ chối ảnh này thì phải làm thêm giao diện dọc cho game.
+- Màn hình vuông của máy gập chỉ chơi được từ bản build ngày 11/12/2026 trở đi. Bản cũ hơn hiện "Xoay ngang điện thoại" và không vào chơi được.
 
 ### 14.5 Trang web
 
@@ -93,7 +113,7 @@ Trang hỗ trợ (dùng cho iOS hoặc khi cần): https://quangninh-io.github.i
 
 ### 4.2 Quảng cáo
 
-**Có, ứng dụng có chứa quảng cáo.** Xem lưu ý ở đầu file nếu up bản chưa gắn quảng cáo.
+**Có, ứng dụng có chứa quảng cáo.**
 
 ### 4.3 Quyền truy cập ứng dụng
 
@@ -112,7 +132,7 @@ Trang hỗ trợ (dùng cho iOS hoặc khi cần): https://quangninh-io.github.i
 
 | Câu hỏi | Trả lời |
 | --- | --- |
-| Bạo lực | Không. Ếch chỉ quay về điểm hồi sinh khi chạm gai hoặc nước, không có máu |
+| Bạo lực | **Có, kiểu hoạt hình / tưởng tượng**: ếch dùng lưỡi đánh Ong, Bướm và Rắn Điện. Không có người, không có máu; Ong / Bướm bị hạ thì nổ thành trái tim |
 | Nỗi sợ / kinh dị | Không |
 | Tình dục / khoả thân | Không |
 | Ngôn từ thô tục | Không |
@@ -124,7 +144,7 @@ Trang hỗ trợ (dùng cho iOS hoặc khi cần): https://quangninh-io.github.i
 | Mua hàng kỹ thuật số | Không |
 | Truy cập internet không giới hạn (trình duyệt web) | Không |
 
-Kết quả dự kiến: **Mọi người / PEGI 3**, kèm ghi chú "Người dùng tương tác".
+Kết quả do Google tính sau khi trả lời, có thể cao hơn mức Mọi người / PEGI 3 vì có bạo lực hoạt hình; kèm ghi chú "Người dùng tương tác".
 
 ### 4.6 Mã nhận dạng quảng cáo (Advertising ID)
 
@@ -176,7 +196,7 @@ Loại nào **không có trong bảng thì để trống**.
 | 14.2.1 Vị trí | Vị trí ước chừng | ✅ | ✅ | Quảng cáo hoặc tiếp thị; Phân tích; Chống lừa đảo, bảo mật và tuân thủ | Quảng cáo hoặc tiếp thị; Phân tích; Chống lừa đảo, bảo mật và tuân thủ |
 | 14.2.1 Vị trí | Vị trí chính xác | ❌ | ❌ | | |
 | 14.2.2 Thông tin cá nhân | **Tên** (tên người chơi tự đặt) | ✅ | ❌ | Chức năng của ứng dụng | |
-| 14.2.2 Thông tin cá nhân | **Mã nhận dạng người dùng** (mã ẩn danh Firebase) | ✅ | ❌ | Chức năng của ứng dụng; Chống lừa đảo, bảo mật và tuân thủ | |
+| 14.2.2 Thông tin cá nhân | **Mã nhận dạng người dùng** (mã ẩn danh Firebase) | ✅ | ❌ | Chức năng của ứng dụng; Phân tích; Chống lừa đảo, bảo mật và tuân thủ | |
 | 14.2.2 Thông tin cá nhân | Email, địa chỉ, SĐT, các mục còn lại | ❌ | ❌ | | |
 | 14.2.3 Tài chính | Tất cả | ❌ | ❌ | | |
 | 14.2.4 Sức khoẻ và thể dục | Tất cả | ❌ | ❌ | | |
@@ -210,37 +230,44 @@ Vào **Phát triển → Trang thông tin chính trên Cửa hàng**. Điền b�
 Magic Tongue: Co-op Frogs
 ```
 
-**Short description** (77/80)
+**Short description** (75/80)
 ```
-2-player co-op: tongue, swallow & spit each other across rivers to get home 🐸
+2-player co-op: tongue, swallow & spit each other across rivers to get home
 ```
 
 **Full description**
 ```
 Magic Tongue is a cute co-op platformer made for two — best played with your partner, your best friend or anyone you love. Each of you controls a little frog, and neither of you can reach home alone.
 
-🐸 A TONGUE FOR EVERYTHING
+A TONGUE FOR EVERYTHING
 • Swallow your partner, then spit them across a wide river or up a tall wall
-• Pull each other up with your tongue
+• Pull each other up with your tongue, or fish your partner out when they fall in
 • Stick your tongue on a flower and swing over the thorns
 • Stand on each other's heads to reach high ledges
 • Hold a wooden button so your partner can pass the gate or cross the bridge
+• Love Bridges and Twin Gates only open when you stay close together
 
-💞 PLAY TOGETHER, ANYWHERE
+PLAY TOGETHER, ANYWHERE
 • Create a room and send the 4-letter code or a link to your partner
 • Your partner can join from the app or straight from a web browser, no install needed
-• Send emotes ❤️ 😘 😆 😤 🆘 while you play
+• Send cute emotes to each other while you play
 
-🌿 FIVE HANDMADE LEVELS
-Getting Started → Spit Across the River → Flower Swing → Thorn Cave → Home Sweet Home. Share 5 lives per level, collect flies, reach checkpoints and make it home together.
+10 LEVELS, 10 STAGES OF LOVE
+From "Getting to Know You" all the way to "Coming Home". Share 5 lives per level, collect flies, reach checkpoints and make it home together.
 
-✨ AND MORE
+TROUBLEMAKERS
+• The Bee and the Butterfly try to come between you
+• The Electric Snake guards the end of each level, and the final boss has five heads
+• Boys and girls have their own skills: the Heavy Tongue shot, or a longer tongue and the Lotus Shield
+• Pick up beetles, air bubbles and fireflies to protect yourselves
+
+AND MORE
 • 4 cute characters to choose from
 • Classic and Christmas themes
 • Simple touch controls, made for phones held sideways
 • English and Vietnamese
 
-Grab your favorite person, stick out your tongue and hop home together! 💚
+Grab your favorite person, stick out your tongue and hop home together!
 ```
 
 ### 🇻🇳 Tiếng Việt (vi-VN)
@@ -250,37 +277,44 @@ Grab your favorite person, stick out your tongue and hop home together! 💚
 Chiếc Lưỡi Thần Kỳ: Ếch Đôi
 ```
 
-**Mô tả ngắn** (76/80)
+**Mô tả ngắn** (74/80)
 ```
-Game 2 người: lè lưỡi, nuốt rồi nhổ nhau qua sông, vượt bãi gai để về nhà! 🐸
+Game 2 người: lè lưỡi, nuốt rồi nhổ nhau qua sông, vượt bãi gai để về nhà!
 ```
 
 **Mô tả đầy đủ**
 ```
 Chiếc Lưỡi Thần Kỳ là game đi cảnh dễ thương dành cho hai người, chơi cùng người yêu, bạn thân hay bất kỳ ai bạn thương. Mỗi người điều khiển một chú ếch, và không ai về được tới nhà nếu thiếu người kia.
 
-🐸 CÁI LƯỠI LÀM ĐƯỢC MỌI THỨ
+CÁI LƯỠI LÀM ĐƯỢC MỌI THỨ
 • Nuốt người ấy vào miệng rồi nhổ qua sông rộng hay lên tường cao
-• Lè lưỡi kéo nhau lên chỗ cao
+• Lè lưỡi kéo nhau lên chỗ cao, vớt người ấy lên khi lỡ rơi xuống nước
 • Lè lưỡi vào bông hoa để đu qua bãi gai
 • Đứng lên đầu nhau để với tới bục cao
 • Giữ nút gỗ để mở cổng, bắc cầu cho người ấy đi qua
+• Cầu Tình Yêu và Cổng Đôi chỉ mở khi hai bạn đi sát bên nhau
 
-💞 CHƠI CÙNG NHAU Ở BẤT CỨ ĐÂU
+CHƠI CÙNG NHAU Ở BẤT CỨ ĐÂU
 • Tạo phòng rồi gửi mã 4 ký tự hoặc đường link cho người ấy
 • Người ấy vào chơi bằng app hoặc ngay trên trình duyệt web, không cần cài đặt
-• Gửi biểu cảm ❤️ 😘 😆 😤 🆘 trong lúc chơi
+• Gửi biểu cảm dễ thương cho nhau trong lúc chơi
 
-🌿 5 MÀN CHƠI
-Làm quen → Nhổ qua sông → Đu hoa → Hang gai → Về nhà. Hai bạn dùng chung 5 mạng mỗi màn, ăn ruồi, chạm điểm hồi sinh và cùng nhau về tới nhà.
+10 MÀN CHƠI, 10 GIAI ĐOẠN CỦA TÌNH YÊU
+Từ "Làm quen" tới "Về nhà". Hai bạn dùng chung 5 mạng mỗi màn, ăn ruồi, chạm điểm hồi sinh và cùng nhau về tới nhà.
 
-✨ VÀ CÒN NỮA
+KẺ PHÁ ĐÁM
+• Tiểu Tam Ong và Bướm tìm cách chia rẽ hai bạn
+• Rắn Điện chặn cuối mỗi màn, trùm cuối có tới năm đầu
+• Ếch Nam và Ếch Nữ có kỹ năng riêng: Lưỡi Đạn Nặng, hoặc lưỡi dài hơn và Khiên Bông Sen
+• Nhặt Bọ Cánh Cứng, Bong Bóng Khí, Đom Đóm để bảo vệ nhau
+
+VÀ CÒN NỮA
 • 4 nhân vật dễ thương để chọn
 • Giao diện Thường và Giáng sinh
 • Điều khiển cảm ứng đơn giản, chơi trên điện thoại xoay ngang
 • Tiếng Việt và tiếng Anh
 
-Rủ người thương, lè lưỡi ra và cùng nhau nhảy về nhà nào! 💚
+Rủ người thương, lè lưỡi ra và cùng nhau nhảy về nhà nào!
 ```
 
 ## 7. Gửi xét duyệt
